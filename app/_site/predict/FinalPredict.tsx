@@ -93,8 +93,8 @@ export default function FinalPredict() {
     const L = (tr: string, en: string) => (lang === 'tr' ? tr : en);
     const loc = lang === 'tr' ? 'tr-TR' : 'en-US';
     const [loading, setLoading] = useState(false);
-    // /api/predict response (backend: LightGBM · TF-IDF+SVD). price_range is the model's 90%
-    // conformal interval: ± q in log space, so lower_percent (−13.2) and upper_percent (+15.2) differ.
+    // /api/predict response (backend: LightGBM · TF-IDF+SVD). price_range uses the vehicle-adaptive
+    // 90% scale conformal interval (CONFORMAL_K · s), falling back to fixed CONFORMAL_Q on legacy bundles.
     const [result, setResult] = useState<{
         price: number;
         price_range?: { min: number; max: number; coverage_percent: number; lower_percent: number; upper_percent: number };
@@ -366,9 +366,24 @@ export default function FinalPredict() {
                                             })()}
                                             {result.confidence && (
                                                 <div className="mt-2 border-t border-[#d8ebe1] pt-2 font-mono text-[11px] text-[#065f46]">
-                                                    {L(
-                                                        `İsabet güveni: 10’da ${result.confidence.shown} (±%${result.confidence.within_percent} içinde %${result.confidence.probability_percent.toFixed(0)} olasılık)`,
-                                                        `Hit confidence: ${result.confidence.shown} out of 10 (${result.confidence.probability_percent.toFixed(0)}% within ±${result.confidence.within_percent}%)`,
+                                                    <div>
+                                                        {L(
+                                                            `İsabet güveni: 10’da ${result.confidence.shown} (±%${result.confidence.within_percent} içinde %${result.confidence.probability_percent.toFixed(0)} olasılık)`,
+                                                            `Hit confidence: ${result.confidence.shown} out of 10 (${result.confidence.probability_percent.toFixed(0)}% within ±${result.confidence.within_percent}%)`,
+                                                        )}
+                                                    </div>
+                                                    {result.confidence.comparables != null && (
+                                                        <div className="mt-0.5 text-[#5f5f5a]">
+                                                            {result.confidence.comparables > 0
+                                                                ? L(
+                                                                      `Emsal: ${result.confidence.comparables} benzer ilan`,
+                                                                      `Comparables: ${result.confidence.comparables} similar listings`,
+                                                                  )
+                                                                : L(
+                                                                      'Emsal: 0 benzer ilan (aralık genişletildi)',
+                                                                      'Comparables: 0 similar listings (interval widened)',
+                                                                  )}
+                                                        </div>
                                                     )}
                                                 </div>
                                             )}
