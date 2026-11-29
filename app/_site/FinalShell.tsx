@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { Rocket, LayoutDashboard, BrainCircuit, Activity, PieChart, BookOpen, Briefcase, FlaskConical, ArrowLeft, Menu, X, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
+import { Rocket, LayoutDashboard, BrainCircuit, BookOpen, Briefcase, FlaskConical, ArrowLeft, Menu, X, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import { useLang, LangSwitch, localize } from './i18n';
 import { WRITING_ENABLED } from './writing-config';
 import { Monogram } from './Monogram';
@@ -10,7 +10,7 @@ import { AppPageHeader } from './AppPageHeader';
 import { SIDEBAR_COLLAPSE_ENABLED } from './features';
 import { useSidebarCollapse } from './SidebarCollapse';
 
-type ActiveKey = 'overview' | 'dashboard' | 'eda' | 'predict' | 'drift' | 'shap' | 'report' | 'report-technical' | 'journal';
+type ActiveKey = 'overview' | 'dashboard' | 'eda' | 'predict' | 'report' | 'report-technical' | 'journal';
 
 export default function FinalShell({
     active, title, kicker, meta, children,
@@ -47,11 +47,8 @@ export default function FinalShell({
         // To re-enable, restore this entry + re-import BarChart3.
         // { key: 'eda', label: t('sb.eda'), icon: BarChart3, href: '/projects/car-price/eda' },
         { key: 'predict', label: t('sb.predict'), icon: BrainCircuit, href: '/projects/car-price/predict' },
-        { key: 'drift', label: t('sb.drift'), icon: Activity, href: '/projects/car-price/drift' },
-        { key: 'shap', label: t('sb.shap'), icon: PieChart, href: '/projects/car-price/shap' },
         // The two reports the analysis pipeline writes: the decision note holds the project's
-        // plain /report address, the technical report sits under it. Neither is hand-written any
-        // more — app/_site/report-v1/ and app/_site/report/ keep the older pages' source only.
+        // plain /report address, the technical report sits under it (with SHAP integrated as §5).
         { key: 'report', label: L('Karar notu', 'Decision note'), icon: Briefcase, href: '/projects/car-price/report' },
         { key: 'report-technical', label: L('Teknik rapor', 'Technical report'), icon: FlaskConical, href: '/projects/car-price/report/technical' },
         // Journal rides on WRITING_ENABLED with the blog; the key stays in ActiveKey so the

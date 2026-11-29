@@ -223,12 +223,13 @@ export default function FinalBiDashboard() {
         yAxis: { type: 'value', ...axisCommon, axisLabel: { ...ax, formatter: (v: number) => nf(v) } },
         series: [{ type: 'bar', data: agg.priceHist.counts, itemStyle: { color: G, borderRadius: [3, 3, 0, 0] } }],
     };
+    const bodyRows = agg.bodyBox.filter((b) => b.n >= 5);
     const bodyOpt = { animation: false,
         grid: { left: 44, right: 12, top: 14, bottom: 48 },
-        tooltip: { ...tip, trigger: 'item', formatter: (p: any) => { const b = agg.bodyBox[p.dataIndex]; if (!b) return ''; return `${LBL.label(LBL.bodyType, b.body, lang)}<br/>${L('medyan', 'med')} ${priceM(b.median)}<br/>Q1 ${priceM(b.q1)} · Q3 ${priceM(b.q3)}<br/>${nf(b.n)} ${L('ilan', 'listings')}`; } },
-        xAxis: { type: 'category', data: agg.bodyBox.map((b) => LBL.label(LBL.bodyType, b.body, lang)), ...axisCommon, splitLine: { show: false }, axisLabel: { ...ax, rotate: 30 } },
+        tooltip: { ...tip, trigger: 'item', formatter: (p: any) => { const b = bodyRows[p.dataIndex]; if (!b) return ''; return `${LBL.label(LBL.bodyType, b.body, lang)}<br/>${L('medyan', 'med')} ${priceM(b.median)}<br/>Q1 ${priceM(b.q1)} · Q3 ${priceM(b.q3)}<br/>${nf(b.n)} ${L('ilan', 'listings')}`; } },
+        xAxis: { type: 'category', data: bodyRows.map((b) => LBL.label(LBL.bodyType, b.body, lang)), ...axisCommon, splitLine: { show: false }, axisLabel: { ...ax, rotate: 30 } },
         yAxis: { type: 'value', ...axisCommon, axisLabel: { ...ax, formatter: (v: number) => `${(v / 1e6).toFixed(1)}M` } },
-        series: [{ type: 'boxplot', data: agg.bodyBox.map((b) => [b.min, b.q1, b.median, b.q3, b.max]), itemStyle: { color: '#eef0ee', borderColor: GD, borderWidth: 1.5 } }],
+        series: [{ type: 'boxplot', data: bodyRows.map((b) => [b.min, b.q1, b.median, b.q3, b.max]), itemStyle: { color: '#eef0ee', borderColor: GD, borderWidth: 1.5 } }],
     };
     const dmgImpactOpt = { animation: false,
         grid: { left: 44, right: 12, top: 22, bottom: 24 },
@@ -248,14 +249,14 @@ export default function FinalBiDashboard() {
     // ---- Turkey map ----
     const provList = agg.provinces;
     const provByName = new Map(provList.map((p) => [p.name, p]));
-    // full province list for the dropdown (all cities in the dataset, TR-sorted) — a
-    // keyboard/mobile-friendly alternative to clicking the map. Same names the map uses.
+    const provMapRows = mapMetric === 'median' ? provList.filter((p) => p.n >= 5) : provList;
+    // full province list for the dropdown (all cities in the dataset, TR-sorted)
     const provNames = [...dict.city].sort((a, b) => a.localeCompare(b, 'tr'));
     const metricVal = (p: { n: number; median: number }) => (mapMetric === 'count' ? p.n : p.median);
-    const scaleMax = mapMetric === 'count' ? (provList[2]?.n ?? agg.provMax) : Math.max(1, ...provList.map((p) => p.median));
-    const scaleMin = mapMetric === 'count' ? 0 : Math.min(...provList.map((p) => p.median), 0);
+    const scaleMax = mapMetric === 'count' ? (provMapRows[2]?.n ?? agg.provMax) : Math.max(1, ...provMapRows.map((p) => p.median));
+    const scaleMin = mapMetric === 'count' ? 0 : Math.min(...provMapRows.map((p) => p.median), 0);
     const mapOpt = { animation: false,
-        tooltip: { ...tip, trigger: 'item', formatter: (p: any) => { const row = provByName.get(p.name); if (!row) return `${p.name}<br/>${L('bu filtrede veri yok', 'no data in this filter')}`; return `<b>${p.name}</b><br/>${nf(row.n)} ${L('ilan', 'listings')} · ${L('medyan', 'median')} ${priceShort(row.median)}`; } },
+        tooltip: { ...tip, trigger: 'item', formatter: (p: any) => { const row = provByName.get(p.name); if (!row) return `${p.name}<br/>${L('bu filtrede veri yok', 'no data in this filter')}`; const lowNote = mapMetric === 'median' && row.n < 5 ? `<br/><i>${L('n < 5 olduğu için renklendirilmedi', 'uncolored (n < 5)')}</i>` : ''; return `<b>${p.name}</b><br/>${nf(row.n)} ${L('ilan', 'listings')} · ${L('medyan', 'median')} ${priceShort(row.median)}${lowNote}`; } },
         visualMap: { type: 'continuous', min: scaleMin, max: scaleMax, calculable: true, left: 6, bottom: 6, itemWidth: 10, itemHeight: 92, orient: 'vertical', text: [L('yüksek', 'high'), ''], textStyle: { color: '#86857e', fontSize: 9, fontFamily: MONO }, inRange: { color: GREEN_RAMP }, formatter: (v: number) => (mapMetric === 'count' ? nf(Math.round(v)) : priceShort(v)) },
         series: [{
             type: 'map', map: 'turkey', roam: false, layoutCenter: ['50%', '54%'], layoutSize: '132%', aspectScale: 0.68,
@@ -264,7 +265,7 @@ export default function FinalBiDashboard() {
             emphasis: { label: { show: true, color: '#1a1a1a', fontFamily: MONO, fontSize: 10 }, itemStyle: { areaColor: '#7fd0aa' } },
             select: { label: { show: true, color: '#1a1a1a', fontFamily: MONO, fontSize: 10, fontWeight: 'bold' as const }, itemStyle: { areaColor: GD } },
             selectedMode: 'single' as const,
-            data: provList.map((p) => ({ name: p.name, value: metricVal(p), selected: p.name === provName })),
+            data: provMapRows.map((p) => ({ name: p.name, value: metricVal(p), selected: p.name === provName })),
         }],
     };
     const onMapClick = (p: any) => { if (p?.name) keepScroll(() => setProvName(p.name)); };
@@ -289,6 +290,38 @@ export default function FinalBiDashboard() {
     );
     const activeFilters = filters.brand >= 0 || filters.series >= 0 || filters.fuel >= 0 || filters.seg >= 0 || filters.damage >= 0 ||
         filters.yearMin != null || filters.yearMax != null || filters.priceMin != null || filters.priceMax != null || filters.kmMin != null || filters.kmMax != null;
+
+    // Filter-aware card visibility rules (based on currently APPLIED filters)
+    const hasAppliedFilter = appliedFilters.brand >= 0 || appliedFilters.series >= 0 || appliedFilters.fuel >= 0 || appliedFilters.seg >= 0 || appliedFilters.damage >= 0 ||
+        appliedFilters.yearMin != null || appliedFilters.yearMax != null || appliedFilters.priceMin != null || appliedFilters.priceMax != null || appliedFilters.kmMin != null || appliedFilters.kmMax != null;
+    const lockBrand = appliedFilters.brand >= 0;
+    const lockSeries = appliedFilters.series >= 0;
+    const lockFuel = appliedFilters.fuel >= 0;
+    const lockSeg = appliedFilters.seg >= 0;
+    const lockDamage = appliedFilters.damage >= 0;
+    const lockYear = appliedFilters.yearMin != null && appliedFilters.yearMin === appliedFilters.yearMax;
+
+    const vis = {
+        segPrice: !(lockSeg || lockSeries),
+        snapshots: !hasAppliedFilter,
+        seriesMatrix: !lockSeries,
+        fuelYear: !lockFuel,
+        priceYear: !lockYear,
+        fuelDonut: !lockFuel,
+        brandRange: !(lockBrand || lockSeries),
+        dmgImpact: !lockDamage,
+        dmgSeg: !(lockDamage || lockSeg || lockSeries),
+    };
+    const hiddenCount = [
+        show('pricing') && !vis.segPrice,
+        show('pricing') && !vis.priceYear,
+        show('pricing') && !vis.brandRange,
+        show('brands') && !vis.seriesMatrix,
+        show('brands') && !vis.fuelYear,
+        show('brands') && !vis.fuelDonut,
+        show('damage') && !vis.dmgImpact,
+        show('damage') && !vis.dmgSeg,
+    ].filter(Boolean).length;
 
     const seriesOptions = dict.series.map((s, i) => ({ i, ...s })).filter((s) => filters.brand < 0 || s.b === filters.brand);
     const selCls = 'rounded-[8px] border border-[#d8d6d0] bg-[#fdfcf9] px-2 py-[6px] font-mono text-[12px] text-[#5f5f5a] focus:border-[#047857] focus:outline-none';
@@ -355,11 +388,18 @@ export default function FinalBiDashboard() {
             </div>
 
             {/* tab bar */}
-            <div ref={tabsRef} className="mb-[18px] flex gap-1 overflow-x-auto scroll-mt-[64px] border-b border-[#e9e7e2] md:scroll-mt-3 [&::-webkit-scrollbar]:hidden">
-                {tabDefs.map((tb) => {
-                    const on = tab === tb.key;
-                    return <button type="button" key={tb.key} onClick={() => goTab(tb.key)} className={`-mb-px whitespace-nowrap rounded-t-[7px] px-4 py-[9px] text-[13px] font-semibold transition-colors ${on ? 'border-b-2 border-[#047857] bg-[#e7f3ec] text-[#047857]' : 'border-b-2 border-transparent text-[#5f5f5a] hover:bg-[#f1efe9]'}`}>{tb.label}</button>;
-                })}
+            <div ref={tabsRef} className="mb-[18px] flex flex-wrap items-center justify-between gap-2 scroll-mt-[64px] border-b border-[#e9e7e2] md:scroll-mt-3">
+                <div className="flex gap-1 overflow-x-auto [&::-webkit-scrollbar]:hidden">
+                    {tabDefs.map((tb) => {
+                        const on = tab === tb.key;
+                        return <button type="button" key={tb.key} onClick={() => goTab(tb.key)} className={`-mb-px whitespace-nowrap rounded-t-[7px] px-4 py-[9px] text-[13px] font-semibold transition-colors ${on ? 'border-b-2 border-[#047857] bg-[#e7f3ec] text-[#047857]' : 'border-b-2 border-transparent text-[#5f5f5a] hover:bg-[#f1efe9]'}`}>{tb.label}</button>;
+                    })}
+                </div>
+                {hiddenCount > 0 && (
+                    <span className="mb-1 rounded-[6px] bg-[#f3f1ec] px-2.5 py-1 font-mono text-[10.5px] text-[#5f5f5a]">
+                        {L(`Aktif filtreler nedeniyle ${hiddenCount} karşılaştırma grafiği gizlendi`, `${hiddenCount} comparison chart(s) hidden by active filters`)}
+                    </span>
+                )}
             </div>
 
             {agg.n === 0 ? (
@@ -390,16 +430,16 @@ export default function FinalBiDashboard() {
                     </Card>
 
                     {/* combo — pricing */}
-                    {show('pricing') && (
+                    {show('pricing') && vis.segPrice && (
                         <Card span="col-span-2 md:col-span-6" cls="px-5 pb-3 pt-[18px]">
                             <CTitle t={L('Segmente Göre Ortalama Fiyat', 'Average Price by Segment')} s={L('Filtrelenen ilanlarda B–S segment ortalama fiyatı + trend.', 'Avg price across B–S segments for the filtered set, with trend.')} />
                             <div className="mt-1 h-[200px] w-full"><ReactECharts option={comboOpt} style={{ height: '100%', width: '100%' }} opts={eOpts} notMerge /></div>
                         </Card>
                     )}
-                    {/* listings per snapshot */}
-                    {show('listings') && (
+                    {/* listings per snapshot — whole dataset only */}
+                    {show('listings') && vis.snapshots && (
                         <Card span="col-span-2 md:col-span-6" cls="px-[18px] pb-3 pt-4">
-                            <CTitle t={L('Çekim başına ilan sayısı', 'Listings per snapshot')} s={L('Her taramanın yakaladığı ilan. Tüm veri — filtreden etkilenmez.', 'What each scrape captured. Whole dataset — the filters do not move it.')} />
+                            <CTitle t={L('Çekim başına ilan sayısı', 'Listings per snapshot')} s={L('Her taramanın yakaladığı ilan (tüm veri — filtresiz görünüm).', 'What each scrape captured (full dataset — unfiltered view).')} />
                             <div className="mt-2 h-[150px] w-full"><ReactECharts option={volOpt} style={{ height: '100%', width: '100%' }} opts={eOpts} notMerge /></div>
                             <div className="mt-1 flex gap-5 border-t border-[#ece9e3] pt-2.5">
                                 <div><div className="text-[15px] font-bold tracking-[-0.03em] text-[#1a1a1a]">{nf(meta.snapshots.reduce((a, s) => a + s.n, 0))}</div><div className="font-mono text-[10px] uppercase text-[#86857e]">{L('Toplam satır', 'Rows scraped')}</div></div>
@@ -409,7 +449,7 @@ export default function FinalBiDashboard() {
                     )}
 
                     {/* matrix — brands */}
-                    {show('brands') && (
+                    {show('brands') && vis.seriesMatrix && (
                         <Card span="col-span-2 md:col-span-12" cls="overflow-x-auto px-[18px] pb-[14px] pt-4">
                             <CTitle t={L('Seri × Model Yılı', 'Listings by Series × Year')} s={L('En çok ilanı olan 7 seri, yıl aralıklarına göre; satır toplamlı.', 'Top-7 series by year band, with row totals.')} />
                             <div className="mt-3 min-w-[540px]">
@@ -434,7 +474,7 @@ export default function FinalBiDashboard() {
                         </Card>
                     )}
                     {/* fuel × year — brands */}
-                    {show('brands') && (
+                    {show('brands') && vis.fuelYear && (
                         <Card span="col-span-2 md:col-span-6" cls="px-[18px] pb-3 pt-4">
                             <CTitle t={L('Yakıt × Yıl', 'Fuel × Year')} />
                             <div className="mt-2 flex flex-wrap gap-3">{agg.fuelYear.series.map((f) => <div key={f.name} className="flex items-center gap-1.5"><span className="h-[9px] w-[9px] rounded-[2px]" style={{ background: f.color }} /><span className="font-mono text-[10px] text-[#5f5f5a]">{f.name}</span></div>)}</div>
@@ -443,7 +483,7 @@ export default function FinalBiDashboard() {
                     )}
 
                     {/* price by year — pricing */}
-                    {show('pricing') && (
+                    {show('pricing') && vis.priceYear && (
                         <Card span="col-span-2 md:col-span-6" cls="px-[18px] pb-3 pt-4">
                             <CTitle t={L('Yıla Göre Ortalama Fiyat', 'Average Price by Year')} s={L('Model yılına göre ortalama ilan fiyatı.', 'Average listing price by model year.')} />
                             <div className="mt-2 h-[210px] w-full"><ReactECharts option={priceYearOpt} style={{ height: '100%', width: '100%' }} opts={eOpts} notMerge /></div>
@@ -457,36 +497,47 @@ export default function FinalBiDashboard() {
                         </Card>
                     )}
                     {/* fuel donut — brands */}
-                    {show('brands') && (
+                    {show('brands') && vis.fuelDonut && (
                         <Card span="col-span-2 md:col-span-6" cls="px-[18px] pb-3 pt-4">
                             <CTitle t={L('Yakıt Dağılımı', 'Fuel Distribution')} s={L('Pazar payı.', 'Market share.')} />
                             <div className="mt-1 h-[210px] w-full"><ReactECharts option={donutOpt} style={{ height: '100%', width: '100%' }} opts={eOpts} notMerge /></div>
                         </Card>
                     )}
-                    {/* density heatmap — pricing */}
+                    {/* adaptive KM vs Price (heatmap for n >= 500, scatter for 10 <= n < 500) — pricing */}
                     {show('pricing') && (
                         <Card span="col-span-2 md:col-span-6" cls="px-[18px] pb-3 pt-4">
-                            <CTitle t={L('KM × Fiyat Yoğunluğu', 'Mileage × Price Density')} s={L('İlan yoğunluğu ısı haritası.', 'Listing density heatmap.')} />
-                            <div className="mt-2 h-[300px] w-full"><ReactECharts option={densOpt} style={{ height: '100%', width: '100%' }} opts={eOpts} notMerge /></div>
+                            {agg.n >= 500 ? (
+                                <>
+                                    <CTitle t={L('KM × Fiyat Yoğunluğu', 'Mileage × Price Density')} s={L('İlan yoğunluğu ısı haritası (n ≥ 500).', 'Listing density heatmap (n ≥ 500).')} />
+                                    <div className="mt-2 h-[300px] w-full"><ReactECharts option={densOpt} style={{ height: '100%', width: '100%' }} opts={eOpts} notMerge /></div>
+                                </>
+                            ) : agg.n >= 10 ? (
+                                <>
+                                    <CTitle t={L('KM vs Fiyat', 'Mileage vs Price')} s={L('Daraltılmış filtre görünümü — nokta dağılımı (n < 500).', 'Filtered view — sampled scatter (n < 500).')} />
+                                    <div className="mt-1 h-[300px] w-full"><ReactECharts option={scatterOpt} style={{ height: '100%', width: '100%' }} opts={eOpts} notMerge /></div>
+                                </>
+                            ) : (
+                                <>
+                                    <CTitle t={L('KM vs Fiyat', 'Mileage vs Price')} />
+                                    <div className="flex h-[240px] items-center justify-center font-mono text-[12px] text-[#86857e]">{L('10 ilandan az — dağılım çizimi gizlendi.', 'Fewer than 10 listings — distribution plot hidden.')}</div>
+                                </>
+                            )}
                         </Card>
                     )}
                     {/* price by body type boxplot (EDA) — pricing */}
                     {show('pricing') && (
                         <Card span="col-span-2 md:col-span-6" cls="px-[18px] pb-3 pt-4">
-                            <CTitle t={L('Kasa Tipine Göre Fiyat', 'Price by Body Type')} s={L('Min · Q1 · medyan · Q3 · max (₺M).', 'Min · Q1 · median · Q3 · max (₺M).')} />
-                            <div className="mt-2 h-[300px] w-full"><ReactECharts option={bodyOpt} style={{ height: '100%', width: '100%' }} opts={eOpts} notMerge /></div>
+                            <CTitle t={L('Kasa Tipine Göre Fiyat', 'Price by Body Type')} s={L('En az 5 ilanlı kasalar · min · Q1 · medyan · Q3 · max.', 'Body types with ≥5 listings · min · Q1 · median · Q3 · max.')} />
+                            {bodyRows.length > 0 ? (
+                                <div className="mt-2 h-[300px] w-full"><ReactECharts option={bodyOpt} style={{ height: '100%', width: '100%' }} opts={eOpts} notMerge /></div>
+                            ) : (
+                                <div className="flex h-[240px] items-center justify-center font-mono text-[12px] text-[#86857e]">{L('En az 5 ilanlı kasa tipi grubu yok.', 'No body type group has at least 5 listings.')}</div>
+                            )}
                         </Card>
                     )}
 
-                    {/* scatter — pricing */}
-                    {show('pricing') && (
-                        <Card span="col-span-2 md:col-span-6" cls="px-[18px] pb-3 pt-4">
-                            <CTitle t={L('KM vs Fiyat', 'Mileage vs Price')} s={L('Örneklenmiş dağılım (marka rengi).', 'Sampled scatter, colored by brand.')} />
-                            <div className="mt-1 h-[300px] w-full"><ReactECharts option={scatterOpt} style={{ height: '100%', width: '100%' }} opts={eOpts} notMerge /></div>
-                        </Card>
-                    )}
                     {/* brand range — pricing */}
-                    {show('pricing') && (
+                    {show('pricing') && vis.brandRange && (
                         <Card span="col-span-2 md:col-span-6" cls="px-[18px] pb-3 pt-4">
                             <CTitle t={L('Markaya Göre Fiyat Aralığı', 'Price Range by Brand')} s={L('Q1 · medyan · Q3.', 'Q1 · median · Q3.')} />
                             <div className="mt-1 h-[300px] w-full"><ReactECharts option={brandRangeOpt} style={{ height: '100%', width: '100%' }} opts={eOpts} notMerge /></div>
@@ -563,8 +614,10 @@ export default function FinalBiDashboard() {
                                 </div>
                                 {/* damage stats */}
                                 <div className="flex flex-col gap-3">
-                                    {[[`${(100 * agg.kpi.damagedN / agg.n).toFixed(1)}%`, L('ağır hasarlı ilan', 'heavy-damaged listings'), `${nf(agg.kpi.damagedN)} / ${nf(agg.n)}`],
-                                    [priceShort(meta.tramer_avg), L('ort. tramer (genel)', 'avg tramer (overall)'), `${nf(meta.tramer_n)} ${L('ilan', 'listings')}`]].map(([v, l, s]) => (
+                                    {[
+                                        [`${(100 * agg.kpi.damagedN / agg.n).toFixed(1)}%`, L('ağır hasarlı ilan', 'heavy-damaged listings'), `${nf(agg.kpi.damagedN)} / ${nf(agg.n)}`],
+                                        ...(!hasAppliedFilter ? [[priceShort(meta.tramer_avg), L('ort. tramer (genel)', 'avg tramer (overall)'), `${nf(meta.tramer_n)} ${L('ilan', 'listings')}`]] : []),
+                                    ].map(([v, l, s]) => (
                                         <div key={l} className="rounded-[10px] border border-[#ece9e3] bg-[#fdfcf9] p-3.5">
                                             <div className="text-[22px] font-bold tracking-[-0.03em] text-[#1a1a1a]">{v}</div>
                                             <div className="mt-0.5 text-[11px] text-[#5f5f5a]">{l}</div>
@@ -583,14 +636,14 @@ export default function FinalBiDashboard() {
                     )}
 
                     {/* heavy-damage price impact (EDA) — damage */}
-                    {show('damage') && (
+                    {show('damage') && vis.dmgImpact && (
                         <Card span="col-span-2 md:col-span-6" cls="px-[18px] pb-3 pt-4">
                             <CTitle t={L('Ağır Hasarın Fiyat Etkisi', 'Heavy-Damage Price Impact')} s={L(`Temiz (${nf(agg.damageImpact.cleanN)}) vs ağır hasarlı (${nf(agg.damageImpact.damagedN)}) ortalama fiyat.`, `Clean (${nf(agg.damageImpact.cleanN)}) vs heavy-damaged (${nf(agg.damageImpact.damagedN)}) average price.`)} />
                             <div className="mt-2 h-[210px] w-full"><ReactECharts option={dmgImpactOpt} style={{ height: '100%', width: '100%' }} opts={eOpts} notMerge /></div>
                         </Card>
                     )}
                     {/* heavy-damage rate by segment — damage (pairs with the impact card) */}
-                    {show('damage') && (
+                    {show('damage') && vis.dmgSeg && (
                         <Card span="col-span-2 md:col-span-6" cls="px-[18px] pb-3 pt-4">
                             <CTitle t={L('Segmente Göre Ağır Hasar Oranı', 'Heavy-Damage Rate by Segment')} s={L('Her segmentte ağır hasarlı ilan yüzdesi.', 'Share of heavy-damaged listings per segment.')} />
                             <div className="mt-2 h-[210px] w-full"><ReactECharts option={dmgSegOpt} style={{ height: '100%', width: '100%' }} opts={eOpts} notMerge /></div>

@@ -98,6 +98,7 @@ export default function FinalPredict() {
     const [result, setResult] = useState<{
         price: number;
         price_range?: { min: number; max: number; coverage_percent: number; lower_percent: number; upper_percent: number };
+        confidence?: { within_percent: number; probability_percent: number; shown: number; comparables?: number; interval_kind?: 'scale' | 'single' };
         model?: string;
     } | null>(null);
     const [error, setError] = useState<string | null>(null);
@@ -353,12 +354,24 @@ export default function FinalPredict() {
                                             {result.price_range?.lower_percent != null && result.price_range.upper_percent != null && (() => {
                                                 const r = result.price_range;
                                                 const lo = Math.abs(r.lower_percent).toFixed(1), hi = r.upper_percent.toFixed(1);
+                                                const adaptive = result.confidence?.interval_kind === 'scale';
                                                 return (
                                                     <div className="font-mono text-[11px] text-[#5f5f5a] mt-0.5">
-                                                        {L(`−%${lo} / +%${hi} · %${r.coverage_percent} conformal aralık`, `−${lo}% / +${hi}% · ${r.coverage_percent}% conformal interval`)}
+                                                        {L(
+                                                            `−%${lo} / +%${hi} · %${r.coverage_percent} ${adaptive ? 'araca özel ölçek aralığı' : 'conformal aralık'}`,
+                                                            `−${lo}% / +${hi}% · ${r.coverage_percent}% ${adaptive ? 'adaptive scale interval' : 'conformal interval'}`,
+                                                        )}
                                                     </div>
                                                 );
                                             })()}
+                                            {result.confidence && (
+                                                <div className="mt-2 border-t border-[#d8ebe1] pt-2 font-mono text-[11px] text-[#065f46]">
+                                                    {L(
+                                                        `İsabet güveni: 10’da ${result.confidence.shown} (±%${result.confidence.within_percent} içinde %${result.confidence.probability_percent.toFixed(0)} olasılık)`,
+                                                        `Hit confidence: ${result.confidence.shown} out of 10 (${result.confidence.probability_percent.toFixed(0)}% within ±${result.confidence.within_percent}%)`,
+                                                    )}
+                                                </div>
+                                            )}
                                         </div>
                                         {activeEx && exDiff != null && (
                                             <div className="mt-3 rounded-[12px] border border-[#e4e2dd] bg-[#f7f6f3] p-3 text-left">

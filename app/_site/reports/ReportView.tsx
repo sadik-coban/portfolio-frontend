@@ -33,10 +33,9 @@ export default function ReportView({ kind, active, kicker, title, doc }: {
 
     useEffect(() => {
         let alive = true;
-        fetch(kind === 'car-price' ? '/report-data.json' : '/text_data.json')
-            .then((r) => r.text())
-            // the export carries Infinity/NaN, which are not valid JSON
-            .then((t) => { if (alive) setData(JSON.parse(t.replace(/-?Infinity/g, 'null').replace(/\bNaN\b/g, 'null'))); })
+        fetch('/site_data.json')
+            .then((r) => r.json())
+            .then((parsed) => { if (alive) setData(parsed); })
             .catch(() => { /* figures fall back to the generated PNGs */ });
         return () => { alive = false; };
     }, [kind]);

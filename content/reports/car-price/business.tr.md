@@ -1,83 +1,70 @@
 # İkinci El Araç Piyasası Analizi — Karar Notu
 
-**Kime:** fiyatlama ekibi ve galeri. **Karar:** model, fiyat önerisi aracında birincil referans olarak kullanılabilir; ucuz (tahmini ₺1.15M altı), emsalsiz ve yaşlı (kabaca 18 yaş ve üstü) araçlarda tek başına kullanılmamalı. **Kazanç:** araç başına ~₺81K daha az fiyatlama hatası. **Sınır:** ilan fiyatını tahmin eder, satış fiyatını değil.
+## 1. Özet ve Karar
 
-## Ne kadar değerinde?
+**Kime:** fiyatlama ekibi ve galeri. **Karar:** tahmin modeli, fiyat önerisi aracında birincil referans olarak kullanılabilir; ancak tahmini ₺1,15M altındaki ucuz araçlarda, emsali hiç olmayan ilanlarda, yaşlı araçlarda (18 yaş ve üstü) ve üst/spor sınıfta tek başına bırakılmamalıdır. **Kazanç:** aynı model ve yıla bakan emsal medyanına kıyasla araç başına **~₺81K** daha az hata. **Sınır:** tahmin edilen **ilan fiyatıdır**, pazarlık sonrası satış fiyatı değil.
 
-**Emsal medyanı** — *aynı model ve yılın ortadaki fiyatı; o yıl için emsal yoksa modelin tüm yıllarının, o da yoksa bütün piyasanın medyanı* — ortalama **₺191K** yanılıyor; model **₺110K** — **%43 daha iyi**, araç başına **₺81K**. 100 araçlık bir stokta bu, yaklaşık **₺8M**'lik fiyatlama hatası farkı demek. Yalnız emsali olan ilanlarda (%97.5) karşılaştırınca taban ₺179K, model ₺106K: araç başına ₺73K, %41.
+> Bu nottaki ölçüler 2026-01-18 – 2026-06-27 arasındaki 4 taramada toplanan **29.988** tekil BMW ve Audi otomobil ilanına dayanır (medyan ilan fiyatı **₺1,54M**).
 
-Farkı kapatan, model ve yılın ötesi en çok kilometre ve hasar: modelden çıkarılınca hata (karesel ortalama) sırasıyla ₺55K ve ₺25K büyüyor. Motor bilgisi ise büyük ölçüde model adında zaten var: ayrıca çıkarılınca hata yalnız ₺524 artıyor.
+## 2. Tahmin modeli ne kadar kazandırıyor?
 
-![Ortalama hata: emsal medyanı vs model](figures/tr-00-base-vs-model.png)
+Aynı araç modeli ve model yılının ortadaki fiyatına bakan klasik **emsal medyanı** ortalama **₺191K** yanılıyor; tahmin modeli ise **₺110K** — **%43 daha düşük hata** (araç başına **₺81K**, 100 araçlık bir stokta **~₺8M** fark). Yalnızca kendi model ve yılından emsali bulunan ilanlarda (%97,5) karşılaştırıldığında bile emsal medyanı **₺179K**, tahmin modeli **₺106K** yanılıyor (**%41** fark, araç başına **₺73K**).
 
-**Emsal yoksa taban çöküyor** — en alt basamakta ortalama hata, model+yıl basamağının **6.1 katı**. Model de emsalsiz araçta zorlanıyor — nerede, ileride.
+Emsal bulunamadığında basit kural hızla dağılıyor: model ve yıl hücresinde ortalama hata **₺179K** iken aynı araç modelinin tüm yıllarına inildiğinde **₺559K**, tüm piyasa medyanına inildiğinde **₺1,10M** seviyesine fırlıyor. Tahmin modeli ise kilometre, yaş ve hasar farklarını da okuyarak bu açığı kapatıyor.
 
-| taban basamağı | ilan | pay | ortalama hata |
-|---|---:|---:|---:|
-| model+yıl | 29.236 | %97.49 | ₺179K |
-| model | 596 | %1.99 | ₺559K |
-| global | 156 | %0.52 | ₺1.10M |
+![Emsal medyanı ve tahmin modeli hata karşılaştırması](figures/tr-01-base-vs-model.png)
 
-## Piyasa fiyatı nasıl kuruyor
+## 3. Aynı araç modelinde fiyatı ne ayırıyor?
 
-Her kalemin fiyatı ne kadar oynattığı — **aynı model adı içinde, diğer her şey sabitken**:
+**Aynı araç modeli içinde** (diğer özellikler sabitken ve tipik araç — 11 yaş, 181.000 km — merkezinde) ilan fiyatındaki kontrollü farklar:
 
-| kalem | fiyat |
+| kalem | fiyat farkı |
 |---|---:|
-| yaş (yıl başına, tipik araçta) | -%5.8 |
-| kilometre (100 bin km başına, tipik araçta) | -%14.8 |
-| ağır hasar kaydı | -%12.5 |
-| değişen panel (her biri) | -%3.1 |
-| boyalı panel (her biri) | -%1.0 |
-| +100 hp motor gücü | +%19.3 |
+| yaş (+1 yıl, tipik araçta) | −%5,8 |
+| kilometre (+100 bin km, tipik araçta) | −%14,8 |
+| ağır hasar kaydı | −%12,5 |
+| değişen parça (her biri) | −%3,1 |
+| boyalı parça (her biri) | −%1,0 |
 
-En belirsiz kalem +100 hp motor gücü: %95 güven aralığı +%6.9 ile +%33.1 arasında.
+Bunlar nedensel bir etki değil, piyasadaki **kontrollü ilişkilerdir**: aynı araç modelinin daha eski, daha çok km yapmış ya da hasarlı ilanları benzerlerinden bu oranlarda daha düşük istenmektedir. Boyalı parça sayısı arttıkça ilk boyalı parça fiyatı görece en çok aşağı çeker (−%2,3; −%7,0 düzeyinde beş ve daha fazla boyalı parçada etki doygunlaşır), değişen parça farkı ise her parçada yaklaşık doğrusal kalır.
 
-Yaş ve kilometre birbirine bağlı iki eksen; tablodaki yaş ve km satırları biri sabitken ötekinin etkisi, tipik araçta (11 yaş, 181.000 km) ölçüldü.
+Marka tek başına ek bir fiyat sinyali taşımaz: serisi ve araç modeli adı bilindiğinde markanın ayrıca eklediği hata farkı neredeyse sıfırdır (₺1), çünkü marka zaten model adının içindedir.
 
-![Yaşa göre ham fiyat — düzeltilmemiş (medyan + ort.)](figures/tr-05-age-price.png)
+![Aynı araç modeli içinde kontrollü hedonik fiyat farkları](figures/tr-02-hedonic-effects.png)
 
-![Kilometreye göre ham fiyat — düzeltilmemiş (medyan + ort.; 400 bin km altı, 653 ilan dışarıda)](figures/tr-06-km-price.png)
+## 4. Tahmine nerede tek başına güvenilmez?
 
-**Markadan hareket çıkmaz.** Seri+modelin üzerine markayı eklemek ortalama hatayı hiç oynatmıyor — marka zaten modelin içinde.
+İlanların **%80,0** bölümünde tahmin gerçek fiyatın **%4,68** medyan hata payıyla ±%10 bandında kalıyor; ancak risk aracın fiyat bandına ve emsal yoğunluğuna göre keskin biçimde değişiyor:
 
-![Ham medyan fiyat: BMW vs Audi — model karmasını yansıtır](figures/tr-07-brand.png)
+- **Yüzde hata ucuz araçta büyük:** Tahmini en ucuz çeyrekte (₺1,15M altı) ortanca hata **%7,0**, en pahalı çeyrekte (₺2,26M üstü) ise **%3,5**.
+- **Lira hatası pahalı araçta büyük:** Toplam ₺ hatasının **%38,9** payı en pahalı çeyrekte toplanır (ortalama hata **₺171K**, en ucuzda **₺77K**).
+- **Emsal azaldıkça ±%20 üstü sapma sıçrar:** Genel büyük sapma oranı **%4,0** iken emsalsiz ilanlarda **%19,0**, 18 yaş ve üstü araçlarda **%12,0**, üst/spor (F ve S) sınıflarda **%19,1** düzeyine çıkar; 100+ emsali olan araçlarda ise **%2,9** seviyesine iner.
 
-## Sayıya nerede güvenme
+![Tahmin çeyreklerine göre yüzde ve lira hata profilleri](figures/tr-03-quartile-error.png)
 
-Model ucuz araçlarda **yüzde olarak** zorlanıyor — hata tahmin edilen fiyatın çeyreğine göre belirgin değişiyor.
+## 5. Tek sayı yerine uyarlanabilir aralık ve güven puanı
 
-![Tahmin edilen fiyat çeyreğine göre medyan hata (%)](figures/tr-10-quartile-error.png)
+Araç değerlemede iki yönlü hata da maliyetlidir: yüksek tahmin fazla ödemeye, düşük tahmin aracın ucuza elden çıkmasına yol açar. Eski **tek pay** yaklaşımı tüm piyasaya sabit bir bant (−%13,2 / +%15,2) veriyordu; bu nedenle genel kapsaması %90 görünse de en ucuz çeyrekte **%81,0**, emsalsiz araçlarda **%70,7** düzeyine düşüyordu.
 
-**Liraya çevrilince tablo tersine dönüyor.** Toplam lira hatasının en büyük payı (%38.9) Q4'te; ortalama mutlak hata en pahalı çeyrekte ₺171K, en ucuzda ₺77K. Model hiçbir tahmin çeyreğinde belirgin yanlı değil: gerçek fiyat ile tahmin arasındaki eğim 1.003.
+Güncel çözüm olan **araca özel ölçek aralığı**, beklenen belirsizliğe göre bandı otomatik daraltır veya genişletir:
+- Aynı dönemde tüm çeyreklerde **~%90** kapsamayı korur (en ucuz çeyrekte **%89,9**, emsalsiz ilanlarda **%90,3**).
+- İlanların **%62,4** kesiminde eski tek paydan daha dar bant verir (medyan aralık genişliği **%24,7**).
+- Yanında sade okunabilen **±%10 isabet olasılığı ("10'da N")** sunar: en yüksek güven puanında (`10'da 9`) gerçekleşen isabet **%94,2**, orta puanda (`10'da 5`) ise **%57,1** düzeyindedir.
 
-![Tahmin edilen fiyat çeyreğine göre lira hatası](figures/tr-27-quartile-lira.png)
+Zaman boyutunda tek dürüst sınır ileri testten gelir: tahmin modeli tarihi görmediği için sonradan gelen yeni taramanın ilanlarında (8.889 ilan) ortalama hata hafifçe yükselir (**%6,60 → %6,78**) ve ölçek aralığı kapsaması **%86,8** seviyesine iner (emsalsiz yeni ilanlarda **%88,5**).
 
-**Emsal azaldıkça büyük sapma (±%20 üstü) oranı artıyor.** Aynı model ve yıldan başka ilan yoksa bu oran %19.0, 100+ emsal varsa %2.9. Üst/spor segment (%19.1) ve 18 yaş ve üstü araçlar (%12.0) da riskli; genel oran %4.0.
+![90% aralık kapsaması: eski tek pay vs uyarlanabilir ölçek aralığı](figures/tr-04-interval-coverage.png)
 
-### Neden tek sayı değil aralık
+## 6. Ne yapmalı ve bu model neyi vermez?
 
-İlan fiyatında iki yönlü hata da para kaybettirir: **fazla tahmin alıcıya patlar** — pahalıya alınmış araç; **düşük tahmin satıcıya** — ucuza gitmiş araç. Tek sayı ne kadar emin olunduğunu saklar; aralık bunu söyler ve kullanıcıyı belirsizliğin büyük olduğu yerde uyarır.
+### Ne yapmalı
+- **Öncelikli referans olarak kullan:** Tahmin modelini emsal sayısı yüksek (20+), ortalama yaşta BMW ve Audi ilanlarında taban fiyat yerine kullanın.
+- **Aralık ve "10'da N" puanıyla birlikte oku:** Aralığın genişlediği veya puanın `10'da 5` ve altına düştüğü ucuz, 18+ yaşlı, F/S segment veya emsalsiz araçları uzman onayına düşürün.
+- **Yeni tarama geldikçe yeniden eğit:** Model zamanı görmediği için yeni ilan taramaları eklendikçe taze ilanlar üzerinde hata izlenip model yenilenmelidir.
 
-Bu yüzden çıktı tek sayı değil, **%90 aralık**. Tek bir hata payıyla aralık ucuz araçlarda tutmuyor: tahmini en ucuz çeyrekte kapsama **%81.0**, hedefin altında. Hata payı fiyat bandına göre ayrı hesaplanınca, eğitimden sonraki taramanın yeni ilanlarında en ucuz bantta kapsama %77.1–%85.3 yerine %88.8–%92.5 oluyor. Emsalsiz araçta ise aralık iki yolla da tutmuyor (%64.3–%76.2); banda göre payla kapsama orada daha da düşüyor.
-
-![%90 aralık kaç ilanda tuttu (hedef %90)](figures/tr-12-coverage.png)
-
-**Ne yapmalı**
-
-- Aralığın hata payını fiyat bandına göre ayrı hesapla: ucuz araçta daha geniş, pahalıda daha dar — tek sayıya güvenme. Emsalsiz araçta aralığa da güvenme.
-- Nadir ve uç araçları elle fiyatla; model orada saçılıyor.
-- Metninde dönüşüm, motor değişimi ya da modifiye geçen ilanı yayına almadan önce gözden geçir: bu bilgi formda yok. Araç özellikleri sabitken bu ilanlarda hata oranında anlamlı bir fark ölçülmedi; gözden geçirme model hatasına değil, formun göremediği bilgiye karşı.
-- **Hatayı doğrudan izle, modeli yeni taramalarla yeniden eğit:** fiyat her taramada geldiği için modelin yeni ilanlardaki hatası doğrudan ölçülebilir. Aynı yeni ilanlarda en eski taramayla eğitilen model en yenisinden 0.40 puan daha çok yanılıyor; piyasa seviyesi 4 dönemde +%2.0 kaydı ve model zamanı görmüyor.
-- **Fiyat dağılımını tanı için izle:** dağılım bugün az kayıyor (en yüksek PSI 0.005); yeniden eğitimi tek başına tetiklemez.
-- **Fiyat rejimini değiştiren gelişmeleri takip et** (vergi/ÖTV düzenlemesi, teşvik, ani piyasa hareketi gibi) — eğitim planı bunlara göre yapılmalı. Eski dönemleri atma: aynı ilanlarda birikimli eğitim hatayı hiçbir karşılaştırmada anlamlı artırmadı, bir kısmında düşürdü.
-
-## Bu model neyi vermez
-
-- **Satış fiyatını.** İlan fiyatını tahmin eder; satış fiyatı pazarlıkla bunun altına iner.
-- **Nedenselliği.** Bunlar kontrollü ilişkiler; "boya yaptır, fiyat düşer" demez.
-- **Belirli bir hasarlının değerini.** Model hasarı panel ve panel grubu düzeyinde görüyor (boyalı · değişen · ağır hasar kaydı) ama **şiddetini** görmüyor: hafif bir çizik de derin bir göçük de aynı "boyalı" bayrağına düşüyor.
-- **Paketin ötesindeki donanımı ve modifiyeyi.** Model adındaki donanım paketi (M Sport, S Line gibi) okunuyor; paketin dışındaki opsiyonlar ve sonradan yapılan değişiklikler görünmüyor.
-- **BMW ve Audi dışını.** Kapsam bu iki marka; başka markalara ne kadar genellenebildiği ölçülmedi.
-
-**Ölçek:** 29.988 ilan, 4 tarama dönemi. **Veri:** 2026-01-18 – 2026-06-27. Medyan ilan fiyatı ₺1.55M.
+### Bu model neyi vermez
+- **Satış fiyatını:** İlan fiyatını öngörür; gerçek satış pazarlıkla bunun altında gerçekleşebilir.
+- **Nedenselliği:** Tablodaki katsayılar kontrollü fiyat farklarıdır; *"boya yaptır, değer şu kadar düşer"* reçetesi değildir.
+- **Hasarın şiddetini ve belirtilmeyen hasarı:** Sistem parça durumunu görür ama çizik ile ağır göçüğü ayırt etmez; satıcının boş/belirtilmemiş bıraktığı paneller (%15,3) modele orijinal gibi görünür.
+- **Paketin dışındaki donanımı ve modifiyeyi:** Model adındaki paket (M Sport, S Line vb.) okunur, serbest metindeki opsiyon veya sonradan yapılan değişiklikler forma yansımadığı sürece görülmez.
+- **BMW ve Audi dışındaki markaları:** Kapsam yalnızca bu iki markadır (45.159 ham taramadan türetilen 29.988 ilan, azami ₺6,5M tavanıyla).

@@ -1,8 +1,8 @@
-import FinalDrift from '@/app/_site/drift/FinalDrift';
-import { pageMetadata } from '@/app/_site/seo';
+import { permanentRedirect } from 'next/navigation';
+import type { LangParams } from '@/app/_site/seo';
 
-export const generateMetadata = pageMetadata('/projects/car-price/drift');
-
-export default function Page() {
-    return <FinalDrift />;
+export default async function Page({ params }: LangParams) {
+    const { lang } = await params;
+    const prefix = lang === 'tr' ? '/tr' : '';
+    permanentRedirect(`${prefix}/projects/car-price/report/technical#s-4`);
 }

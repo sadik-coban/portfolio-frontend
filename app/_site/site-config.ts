@@ -90,8 +90,8 @@ export const site = {
         '/projects/car-price': {
             title: { en: 'Used Car Market Analysis', tr: 'İkinci El Araç Piyasası Analizi' },
             description: {
-                en: 'An end-to-end car-price prediction & MLOps system on LightGBM with TF-IDF+SVD text features — scraping, dedup, leak-free 5-fold evaluation, drift monitoring, SHAP explainability and a FastAPI serving layer.',
-                tr: 'LightGBM ve TF-IDF+SVD metin öznitelikleriyle kurulmuş uçtan uca araç fiyat tahmini ve MLOps sistemi — veri toplama, tekilleştirme, sızıntısız 5-fold değerlendirme, drift izleme, SHAP açıklanabilirliği ve FastAPI servis katmanı.',
+                en: 'An end-to-end car-price prediction & MLOps system on LightGBM with TF-IDF+SVD text features — scraping, dedup, leak-free 5-fold evaluation, vehicle-adaptive scale intervals, forward testing, SHAP explainability and a FastAPI serving layer.',
+                tr: 'LightGBM ve TF-IDF+SVD metin öznitelikleriyle kurulmuş uçtan uca araç fiyat tahmini ve MLOps sistemi — veri toplama, tekilleştirme, sızıntısız 5-fold değerlendirme, araca özel ölçek aralığı, ileri test, SHAP açıklanabilirliği ve FastAPI servis katmanı.',
             },
         },
         '/projects/car-price/dashboard': {
@@ -115,36 +115,18 @@ export const site = {
                 tr: 'Tek bir sayı yerine fiyat aralığı veren LightGBM · TF-IDF+SVD modeliyle bir aracın piyasa değerini tahmin edin.',
             },
         },
-        '/projects/car-price/drift': {
-            title: { en: 'Drift Analysis', tr: 'Drift Analizi' },
-            description: {
-                en: 'Data-drift analysis between model versions using statistical tests on the training-data distribution.',
-                tr: 'Eğitim verisi dağılımı üzerinde istatistiksel testlerle model sürümleri arasındaki veri kayması analizi.',
-            },
-        },
-        '/projects/car-price/shap': {
-            title: { en: 'SHAP Report', tr: 'SHAP Raporu' },
-            description: {
-                en: 'How the car-price model builds a price: exact TreeExplainer attributions over all 29,988 listings, out of fold, grouped and read as price multipliers.',
-                tr: 'Araç fiyat modeli fiyatı neye bakarak kuruyor: 29.988 ilanın tamamında, out-of-fold, exact TreeExplainer atıfları — gruplanmış ve fiyat çarpanı olarak okunmuş.',
-            },
-        },
-        // The v1 report has no route any more (app/[lang]/.../report-v1 removed). Its
-        // component source is kept at app/_site/report-v1/ for reference; nothing is
-        // served, so it needs no SEO entry. The two entries below are the reports the
-        // analysis pipeline generates, now served at their own routes.
         '/projects/car-price/report': {
             title: { en: 'Decision Note', tr: 'Karar Notu' },
             description: {
-                en: 'What the car-price model is worth in money and where not to trust it: the error against a dealer’s own rule of thumb, what moves a price, and the cases the model cannot price.',
-                tr: 'Araç fiyat modelinin parasal karşılığı ve nerede güvenilmeyeceği: galerinin kendi refleksine karşı hata, fiyatı ne taşıyor ve modelin fiyatlayamadığı durumlar.',
+                en: 'What the car-price model is worth in money and where not to trust it: the error against a dealer’s own rule of thumb, what moves a price, adaptive uncertainty ranges, and the cases the model cannot price.',
+                tr: 'Araç fiyat modelinin parasal karşılığı ve nerede güvenilmeyeceği: galerinin kendi refleksine karşı hata, fiyatı ne taşıyor, uyarlanabilir belirsizlik aralığı ve modelin fiyatlayamadığı durumlar.',
             },
         },
         '/projects/car-price/report/technical': {
             title: { en: 'Technical Report', tr: 'Teknik Rapor' },
             description: {
-                en: 'The protocol behind the car-price model: cleaning and leakage checks, missingness, redundancy, the hedonic model, model comparison, calibration and drift — every number read from the pipeline’s own export.',
-                tr: 'Araç fiyat modelinin protokolü: temizlik ve sızıntı kontrolleri, eksiklik, fazlalık, hedonik model, model karşılaştırma, kalibrasyon ve kayma — her sayı analiz hattının kendi çıktısından.',
+                en: 'The protocol behind the car-price model: cleaning and leakage checks, hedonic regression, model comparison, LOFO, vehicle-adaptive scale intervals, forward testing, and SHAP explainability — read directly from site_data.json.',
+                tr: 'Araç fiyat modelinin protokolü: temizlik ve sızıntı kontrolleri, hedonik regresyon, model karşılaştırma, LOFO, araca özel ölçek aralığı, ileri test ve SHAP açıklanabilirliği — doğrudan site_data.json çıktısından.',
             },
         },
         '/projects/car-price/journal': {

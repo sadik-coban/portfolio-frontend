@@ -32,8 +32,6 @@ const ALLOWED = [
     'bi/meta',       // dashboard: filter metadata
     'bi/agg',        // dashboard: aggregates
     'predict',       // predict page
-    'snapshots',     // drift page: snapshot list
-    'data-drift',    // drift page: KS / Wasserstein
 ] as const;
 
 const isAllowed = (path: string) => ALLOWED.some((a) => path === a || path.startsWith(a + '/'));

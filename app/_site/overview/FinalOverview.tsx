@@ -6,14 +6,7 @@ import { GithubIcon } from '@/components/ui/social-icons';
 import FinalShell from '../FinalShell';
 import { useLang, localize } from '../i18n';
 
-// The overview is data-driven: every metric below is read from the same
-// public/report-data.json the report's charts render from, so the landing page can't drift
-// from the analysis behind it. Keys are the generator's English ones
-// (cardatasys/docs/site-data-renames.json). `initialData` is passed by the server page.
-//
-// The prose follows the same rule: a finding appears here only if the current reports make it
-// (content/reports/car-price). The free-text card is gone — its numbers came from the old text
-// analysis, and the current report's §10 says the text was measured and left out instead.
+// Clean v2 site_data.json schema overview — single source shared with all reports and charts.
 type Props = { initialData?: any };
 
 const fmtN = (n: number, loc: string) => Math.round(n).toLocaleString(loc);
@@ -24,34 +17,27 @@ export default function FinalOverview({ initialData }: Props) {
     const { t, lang } = useLang();
     const L = (tr: string, en: string) => (lang === 'tr' ? tr : en);
     const loc = lang === 'tr' ? 'tr-TR' : 'en-US';
+    const pctFmt = (v: number, digits = 1) => (lang === 'tr' ? `%${v.toFixed(digits)}` : `${v.toFixed(digits)}%`);
+    const sPct = (v: number) => `${v < 0 ? '−' : '+'}${pctFmt(Math.abs(v), 2)}`;
 
     const d = initialData;
-    const meta = d?.meta, dom = d?.domain;
-    const fr = dom?.final_results?.model_comparison;
-    // `win` is "the model" of the report and of the service: LightGBM. The ★ is something else —
-    // the variant that wins the producer's MAPE-only rule, named in the export's `winner`. In the
-    // current run that is CatBoost TF-IDF+SVD by 0.05 points, a tie in practice, so the star is
-    // read from the data instead of being pinned to a row.
-    const win = fr?.lightgbm_tfidf_svd;
-    const starKey = fr?.winner === 'catboost' ? 'catboost_tfidf_svd' : fr?.winner === 'lightgbm' ? 'lightgbm_tfidf_svd' : null;
-    const star = (key: string) => (key === starKey ? ' ★' : '');
-    const mym = dom?.model_year_median;
-    const base = mym?.baseline;
-    const tiers: any[] = mym?.metric_breakdown ?? [];
-    const abl = dom?.brand_ablation;
-    const hed = dom?.hedonic;
-    // The hedonic age and km rows are marginal effects at the median car (report §6), not slopes
-    // that hold everywhere — the centre is part of the claim.
-    const hedCenter = dom?.hedonic_reliability?.center;
-    // The largest co-missing block: catalogue specs that go blank together on the same listings.
-    const coMiss = d?.methodology?.systematic_missing?.systematic_groups?.[0];
-    const pd = dom?.price_dist;
-    // Signed percent in the page's style: "−6.64%" / "−%6.64".
-    const sPct = (v: number) => `${v < 0 ? '−' : '+'}${lang === 'tr' ? `%${Math.abs(v).toFixed(2)}` : `${Math.abs(v).toFixed(2)}%`}`;
+    const ov = d?.overview;
+    const comp = d?.model?.comparison;
+    const tiers = d?.model?.baseline_tiers;
+    const ovb = d?.model?.overall_vs_baseline;
+    const abl = d?.model?.brand_ablation;
+    const hed = d?.drivers?.hedonic;
+    const iv = d?.errors?.interval;
+    const fwd = d?.errors?.forward_test;
 
-    const lift = base && win ? Math.round((base.MAE - win.MAE) / base.MAE * 100) : 0;
-    const residue = meta ? meta.n_raw - meta.n_dedup : 0;
-    const keptCols = meta?.n_features ?? 25;
+    const win = comp?.lightgbm;
+    const base = comp?.baseline_model_year;
+    const starKey = comp?.catboost_svd?.mape < comp?.lightgbm?.mape ? 'catboost_svd' : 'lightgbm';
+    const star = (key: string) => (key === starKey ? ' ★' : '');
+
+    const residue = ov ? ov.n_raw - ov.n_listings : 0;
+    const keptCols = ov?.n_features ?? 25;
+    const rawCols = ov?.raw_columns ?? 117;
 
     const S = {
         card: 'rounded-[14px] border border-[#e4e2dd] bg-[#fdfcf9]',
@@ -62,14 +48,13 @@ export default function FinalOverview({ initialData }: Props) {
         mono: 'font-mono tabular-nums',
     };
 
-    // compact evidence bar used inside the finding cards
     const Mini = ({ rows }: { rows: { l: string; w: number; c: string; v: string }[] }) => (
         <div className="mt-3 flex flex-col gap-[5px]">
             {rows.map((r, i) => (
                 <div key={i} className="flex items-center gap-[7px]">
                     <span className="w-[86px] shrink-0 truncate font-mono text-[9.5px] text-[#86857e]">{r.l}</span>
                     <span className="h-2 min-w-0 flex-1 overflow-hidden rounded-[4px] bg-[#eeece7]">
-                        <i className="block h-full rounded-[4px]" style={{ width: `${r.w}%`, background: r.c }} />
+                        <i className="block h-full rounded-[4px]" style={{ width: `${Math.min(100, Math.max(2, r.w))}%`, background: r.c }} />
                     </span>
                     <span className="w-[48px] shrink-0 text-right font-mono text-[9.5px] font-bold tabular-nums text-[#1a1a1a]">{r.v}</span>
                 </div>
@@ -86,7 +71,7 @@ export default function FinalOverview({ initialData }: Props) {
     );
     const Arrow = () => <span className="shrink-0 self-center px-[7px] text-[#9a9a92]">→</span>;
 
-    if (!d) {
+    if (!d || !ov || !win) {
         return (
             <FinalShell active="overview" kicker={t('ov.badge')} title={L('Ne değerinde?', "What's it worth?")}>
                 <p className={S.lede}>{L('Veri yükleniyor…', 'Loading data…')}</p>
@@ -94,35 +79,38 @@ export default function FinalOverview({ initialData }: Props) {
         );
     }
 
+    const tierRows = tiers ? [tiers.key_year, tiers.key, tiers.overall].filter(Boolean) : [];
+    const hedAge = hed?.terms?.age?.model_control;
+    const hedKm = hed?.terms?.km100k?.model_control;
+    const hedR2 = hed?.ladder?.model_control?.r2_out_of_fold;
+
     return (
         <FinalShell active="overview" kicker={t('ov.badge')} title={`${t('ov.title1')} ${t('ov.title2')}`}>
             <p className={S.lede}>{t('ov.lead')}</p>
 
             {/* ── headline metrics ── */}
-            {win && (
-                <div className="mt-9 grid grid-cols-2 gap-3 lg:grid-cols-4">
-                    {[
-                        { v: `${win.MAPE.toFixed(2)}%`, k: L('MAPE · OOF', 'MAPE · OOF'), n: L('ortalama mutlak % hata', 'mean abs. % error'), teal: true },
-                        { v: win.R2.toFixed(4), k: L('R² · OOF', 'R² · OOF'), n: L('açıklanan varyans', 'variance explained'), teal: true },
-                        { v: fmtK(win.MAE, loc), k: 'MAE', n: `${fmtK(win.MedAE, loc)} ${L('medyan mutlak hata', 'median abs. error')}`, teal: true },
-                        { v: fmtN(meta.n_dedup, loc), k: L('ilan', 'listings'), n: L('tekilleştirilmiş · TR plakalı', 'deduped · TR-plated') },
-                    ].map((m) => (
-                        <div key={m.k + m.v} className={`${S.card} px-4 pb-3 pt-[15px]`}>
-                            <div className={`${S.mono} text-[22px] font-bold leading-none tracking-[-0.02em] sm:text-[28px] ${m.teal ? 'text-[#047857]' : 'text-[#1a1a1a]'}`}>{m.v}</div>
-                            <div className="mt-2 font-mono text-[10px] uppercase tracking-[0.05em] text-[#86857e]">{m.k}</div>
-                            <div className="mt-[3px] text-[11.5px] text-[#5f5f5a]">{m.n}</div>
-                        </div>
-                    ))}
-                </div>
-            )}
+            <div className="mt-9 grid grid-cols-2 gap-3 lg:grid-cols-4">
+                {[
+                    { v: pctFmt(win.mape, 2), k: 'MAPE · OOF', n: L('ortalama mutlak % hata', 'mean abs. % error'), teal: true },
+                    { v: win.r2.toFixed(4), k: 'R² · OOF', n: L('açıklanan varyans', 'variance explained'), teal: true },
+                    { v: fmtK(win.mae, loc), k: 'MAE', n: `${fmtK(win.medae, loc)} ${L('medyan mutlak hata', 'median abs. error')}`, teal: true },
+                    { v: fmtN(ov.n_listings, loc), k: L('ilan', 'listings'), n: L('tekilleştirilmiş · TR plakalı', 'deduped · TR-plated') },
+                ].map((m) => (
+                    <div key={m.k + m.v} className={`${S.card} px-4 pb-3 pt-[15px]`}>
+                        <div className={`${S.mono} text-[22px] font-bold leading-none tracking-[-0.02em] sm:text-[28px] ${m.teal ? 'text-[#047857]' : 'text-[#1a1a1a]'}`}>{m.v}</div>
+                        <div className="mt-2 font-mono text-[10px] uppercase tracking-[0.05em] text-[#86857e]">{m.k}</div>
+                        <div className="mt-[3px] text-[11.5px] text-[#5f5f5a]">{m.n}</div>
+                    </div>
+                ))}
+            </div>
 
             {/* ── lift vs the dealer's reflex ── */}
-            {base && win && (
+            {base && ovb && (
                 <div className={`${S.card} mt-5 p-4`}>
                     <div className={`${S.cap} mb-3`}>{L('emsal medyanına karşı tipik hata — MAE (₺)', 'typical error vs. the comparable median — MAE (₺)')}</div>
                     {[
-                        { l: L('Emsal medyanı', 'Comparable median'), sub: L(' · taban', ' · baseline'), w: 100, c: '#c9c6bf', v: fmtK(base.MAE, loc), b: false },
-                        { l: 'LightGBM · TF-IDF+SVD', sub: L(' · model', ' · the model'), w: (win.MAE / base.MAE) * 100, c: '#047857', v: fmtK(win.MAE, loc), b: true },
+                        { l: L('Emsal medyanı', 'Comparable median'), sub: L(' · taban', ' · baseline'), w: 100, c: '#c9c6bf', v: fmtK(base.mae, loc), b: false },
+                        { l: 'LightGBM · TF-IDF+SVD', sub: L(' · model', ' · the model'), w: (win.mae / base.mae) * 100, c: '#047857', v: fmtK(win.mae, loc), b: true },
                     ].map((r) => (
                         <div key={r.l} className="mb-[9px] flex items-center gap-3 last:mb-0">
                             <div className="w-[150px] shrink-0 font-mono text-[12px] sm:w-[190px]">
@@ -136,16 +124,15 @@ export default function FinalOverview({ initialData }: Props) {
                         </div>
                     ))}
                     <p className="mt-3 max-w-[620px] text-[12.5px] leading-[1.55] text-[#5f5f5a]">
-                        {/* The decision note's own account: beyond model and year the gap is closed mostly
-                            by mileage and damage — engine information is largely in the model name. */}
-                        {L(`Modelin ortalama hatası, aynı model ve yılın medyan fiyatından %${lift} düşük. Model ve yılın ötesindeki farkı çoğunlukla km ve hasar kapatıyor.`,
-                            `The model's mean error is ${lift}% lower than the median price of the same model and year. Beyond model and year, the gap is closed mostly by mileage and damage.`)}
+                        {L(
+                            `Modelin ortalama hatası, aynı model ve yılın medyan fiyatından %${Math.round(ovb.improvement_pct)} düşük (araç başına ${fmtK(ovb.gap_tl, loc)}). Farkı çoğunlukla km, yaş ve hasar kapatıyor.`,
+                            `The model's mean error is ${Math.round(ovb.improvement_pct)}% lower than the comparable median (${fmtK(ovb.gap_tl, loc)} per car). Beyond model and year, the gap is closed mostly by mileage, age, and damage.`,
+                        )}
                     </p>
                 </div>
             )}
 
-            {/* CTAs sit after the headline, so the hero reads exactly like the design:
-                eyebrow → title → lead → metrics → lift, then the actions. */}
+            {/* CTAs */}
             <div className="mt-6 flex flex-wrap gap-3">
                 <Link href={localize('/projects/car-price/predict', lang)} className="inline-flex h-[44px] items-center gap-2 rounded-[10px] bg-[#047857] px-5 text-[14px] font-semibold text-white transition-colors hover:bg-[#065f46]">
                     {t('ov.tryPredict')} <ArrowRight size={17} />
@@ -164,25 +151,27 @@ export default function FinalOverview({ initialData }: Props) {
                     <span className={S.n}>[01]</span><h2 className={S.h2}>{L('Nasıl servis ediliyor', "How it's served")}</h2>
                 </div>
                 <p className={`${S.lede} mb-5`}>
-                    {L('İki hat. Çevrimdışı: ilanlar bir DuckDB dosyasına ve nesne depolamadaki bir model paketine dönüşür. Çevrimiçi: FastAPI o paketi açılışta belleğe alır — ham 30 bin satır arka uçtan hiç çıkmaz.',
-                        'Two tracks. Offline, listings become a DuckDB file and a model bundle in object storage. Online, FastAPI loads that bundle into memory at boot — the raw 30K rows never leave the backend.')}
+                    {L(
+                        'İki hat. Çevrimdışı: ilanlar bir DuckDB dosyasına ve nesne depolamadaki bir model paketine dönüşür. Çevrimiçi: FastAPI o paketi açılışta belleğe alır — ham 30 bin satır arka uçtan hiç çıkmaz.',
+                        'Two tracks. Offline, listings become a DuckDB file and a model bundle in object storage. Online, FastAPI loads that bundle into memory at boot — the raw 30K rows never leave the backend.',
+                    )}
                 </p>
                 <div className={`${S.card} px-4 pb-5 pt-4`}>
                     <div className={`${S.cap} mb-3 flex items-center gap-2`}><i className="h-2 w-2 rounded-[3px] bg-[#c9c6bf]" />{L('kurulum · çevrimdışı', 'build · offline')}</div>
                     <div className="flex items-stretch overflow-x-auto pb-1.5">
-                        <Node t={L('Taranan ilanlar', 'Scraped listings')} d={L('4 dönem · Oca–Haz 2026', '4 snapshots · Jan–Jun 2026')} tag={fmtN(meta.n_raw, loc)} />
+                        <Node t={L('Taranan ilanlar', 'Scraped listings')} d={L(`${ov.n_snapshots} dönem · Oca–Haz 2026`, `${ov.n_snapshots} snapshots · Jan–Jun 2026`)} tag={fmtN(ov.n_raw, loc)} />
                         <Arrow />
                         <Node t="cars.duckdb" d={L('dedup · TR plakalı · salt-okunur', 'dedup · TR-plated · read-only')} tag="Railway Volume" />
                         <Arrow />
                         <Node t={L('LightGBM eğitim', 'LightGBM train')} d={L('TF-IDF+SVD · log1p hedef', 'TF-IDF+SVD · log1p target')} tag="5-fold OOF" />
                         <Arrow />
-                        <Node t={L('S3 paketi', 'S3 bundle')} d="serving/…svd.pkl" tag="Railway S3" />
+                        <Node t={L('S3 paketi', 'S3 bundle')} d="serving/…svd.txt" tag="Railway S3" />
                     </div>
 
                     <div className="mt-5 border-t border-dashed border-[#ece9e3] pt-5">
                         <div className={`${S.cap} mb-3 flex items-center gap-2`}><i className="h-2 w-2 rounded-[3px] bg-[#047857]" />{L('servis · çevrimiçi · istek akışı', 'serve · online · request flow')}</div>
                         <div className="flex items-stretch overflow-x-auto pb-1.5">
-                            <Node teal t={L('Next.js istemci', 'Next.js client')} d="sadikcoban.com" tag="CORS" />
+                            <Node teal t={L('Next.js istemci', 'Next.js client')} d="sadikcoban.com" tag="Proxy API" />
                             <Arrow />
                             <Node teal t="FastAPI v2.1.0" d={L('uvicorn · Railway', 'uvicorn · Railway')} tag="APIRouter" />
                             <Arrow />
@@ -193,7 +182,7 @@ export default function FinalOverview({ initialData }: Props) {
                     </div>
 
                     <div className="mt-4 flex flex-wrap gap-2">
-                        {[['POST', '/api/predict', ''], ['GET', '/api/data-drift', 'KS + Wasserstein'], ['GET', '/api/bi/meta · /agg', ''], ['GET', '/api/snapshots', ''], ['GET', '/docs', 'OpenAPI']].map(([m, p, x]) => (
+                        {[['POST', '/api/predict', ''], ['GET', '/api/bi/meta · /agg', ''], ['GET', '/docs', 'OpenAPI']].map(([m, p, x]) => (
                             <span key={p} className="rounded-[8px] border border-[#e4e2dd] bg-[#fbfbf9] px-[9px] py-[5px] font-mono text-[11px] text-[#33332f]">
                                 <b className={m === 'POST' ? 'text-[#047857]' : 'text-[#0d9aba]'}>{m}</b> {p}{x && <span className="text-[#86857e]"> · {x}</span>}
                             </span>
@@ -202,14 +191,16 @@ export default function FinalOverview({ initialData }: Props) {
                     <p className="mt-4 max-w-[70ch] text-[12.5px] leading-[1.6] text-[#5f5f5a]">
                         <b className="text-[#33332f]">{L('Paket: ', 'Bundle: ')}</b>
                         <code className="rounded-[4px] bg-[#f3f1ec] px-[5px] font-mono text-[11.5px]">{'{model, tfidf, cat_maps, feat_cols}'}</code>
-                        {L(' — 6 kategorik + 8 sayısal + serbest metin model & series → TF-IDF → TruncatedSVD (170 boyut). Eğitim ve servis ayrışamaz: tek pickle kendi ön-işlemesini taşır.',
-                            ' — 6 categoricals + 8 numerics + free-text model & series → TF-IDF → TruncatedSVD (170 dims). Train and serve can’t drift apart: one pickle carries its own preprocessing.')}
+                        {L(
+                            ' — 9 kategorik + 14 sayısal + serbest metin model & series → TF-IDF → TruncatedSVD (170 boyut). Eğitim ve servis ayrışamaz: tek paket kendi ön-işlemesini taşır.',
+                            ' — 9 categoricals + 14 numerics + free-text model & series → TF-IDF → TruncatedSVD (170 dims). Train and serve stay identical: one bundle carries its own preprocessing.',
+                        )}
                     </p>
                 </div>
             </section>
 
             {/* ── 02 · scores ── */}
-            {fr && base && (
+            {comp && (
                 <section className="mt-12 border-t border-[#e9e7e2] pt-9">
                     <div className="mb-2 flex items-baseline gap-3">
                         <span className={S.n}>[02]</span><h2 className={S.h2}>{L('Skorlar', 'Scores')}</h2>
@@ -229,14 +220,14 @@ export default function FinalOverview({ initialData }: Props) {
                                 </thead>
                                 <tbody>
                                     {[
-                                        { k: `LightGBM · TF-IDF+SVD${star('lightgbm_tfidf_svd')} · ${L('model', 'the model')}`, m: fr.lightgbm_tfidf_svd, win: true },
-                                        { k: `CatBoost · TF-IDF+SVD${star('catboost_tfidf_svd')}`, m: fr.catboost_tfidf_svd },
-                                        { k: 'CatBoost · native', m: fr.catboost_native },
-                                        { k: L('Emsal medyanı · merdivenli', 'Comparable median · laddered'), m: base, base: true },
+                                        { k: `LightGBM · TF-IDF+SVD${star('lightgbm')} · ${L('servis modeli', 'served')}`, m: comp.lightgbm, win: true },
+                                        { k: `CatBoost · TF-IDF+SVD${star('catboost_svd')}`, m: comp.catboost_svd },
+                                        { k: 'CatBoost · native', m: comp.catboost_native },
+                                        { k: L('Emsal medyanı · merdivenli', 'Comparable median · laddered'), m: comp.baseline_model_year, base: true },
                                     ].filter((r) => r.m).map((r) => (
                                         <tr key={r.k} className={r.win ? 'bg-[#eef6f1]' : ''}>
                                             <td className={`border-t border-[#ece9e3] px-3 py-2 text-left ${r.win ? 'font-semibold text-[#065f46]' : r.base ? 'text-[#5f5f5a]' : 'text-[#33332f]'}`}>{r.k}</td>
-                                            {[`${r.m.MAPE.toFixed(2)}%`, r.m.R2.toFixed(4), fmtN(r.m.MAE, loc), fmtN(r.m.MedAE, loc), fmtN(r.m.RMSE, loc)].map((v, i) => (
+                                            {[pctFmt(r.m.mape, 2), r.m.r2.toFixed(4), fmtN(r.m.mae, loc), fmtN(r.m.medae, loc), fmtN(r.m.rmse, loc)].map((v, i) => (
                                                 <td key={i} className="border-t border-[#ece9e3] px-3 py-2 text-right tabular-nums">{v}</td>
                                             ))}
                                         </tr>
@@ -244,13 +235,14 @@ export default function FinalOverview({ initialData }: Props) {
                                 </tbody>
                             </table>
                         </div>
-                        <p className="m-0 px-4 pb-4 pt-3 text-[12.5px] text-[#5f5f5a]">
-                            {starKey && L('★ yalnız MAPE’ye bakan kuralın kazananı; iki TF-IDF+SVD varyantı pratikte berabere, sitenin ve servisin modeli LightGBM. ',
-                                '★ wins the MAPE-only rule; the two TF-IDF+SVD variants are practically tied, and the site and the service use LightGBM. ')}
-                            {L('Metrikler out-of-fold (sızıntısız); final modeller tüm veriyle eğitildi. Servis, nokta fiyatın yanında ', 'Metrics are out-of-fold (leak-free); final models train on all data. Serving returns a point price plus a ')}
-                            <b className="font-mono text-[#065f46]">{L('%90', '90%')}</b>
-                            {L(' conformal aralık döndürür: tahminin yaklaşık %13 altından %15 üstüne.', ' conformal interval: from about 13% below the estimate to 15% above it.')}
-                        </p>
+                        {iv?.scale && fwd && (
+                            <p className="m-0 px-4 pb-4 pt-3 text-[12.5px] text-[#5f5f5a]">
+                                {L(
+                                    `★ yalnız MAPE kuralının kazananı; iki SVD varyantı pratikte berabere, CPU’da deterministik LightGBM servis edilir (${d.model.final_trees} ağaç). Analizde araca özel ölçek aralığı OOF’ta ${pctFmt(iv.scale.coverage_pct, 1)} (emsalsizde ${pctFmt(iv.scale.no_comparable_pct, 1)}, medyan genişlik ${pctFmt(iv.scale.width_median_pct, 1)}) ve sonradan gelen ${fmtN(fwd.test_n, loc)} yeni ilanda ${pctFmt(fwd.scale_coverage_pct, 1)} kapsama sağlar.`,
+                                    `★ wins the MAPE-only check; both SVD variants tie in practice and deterministic LightGBM (${d.model.final_trees} trees) is served. Evaluated with a vehicle-adaptive scale interval, OOF coverage holds at ${pctFmt(iv.scale.coverage_pct, 1)} (${pctFmt(iv.scale.no_comparable_pct, 1)} with zero comparables; median width ${pctFmt(iv.scale.width_median_pct, 1)}) and reaches ${pctFmt(fwd.scale_coverage_pct, 1)} on ${fmtN(fwd.test_n, loc)} unseen forward listings.`,
+                                )}
+                            </p>
+                        )}
                     </div>
                 </section>
             )}
@@ -261,66 +253,63 @@ export default function FinalOverview({ initialData }: Props) {
                     <span className={S.n}>[03]</span><h2 className={S.h2}>{L('Veri gerçekte ne diyor', 'What the data actually says')}</h2>
                 </div>
                 <p className={`${S.lede} mb-5`}>
-                    {L('Fiyatı nasıl okuyacağını değiştiren bulgular — modeli süsleyenler değil.', "Findings that change how you'd read a price, not just decorate the model.")}
+                    {L('Fiyatı nasıl okuyacağını değiştiren temel bulgular.', 'Findings that change how you read an asking price.')}
                 </p>
                 <div className="grid gap-3 sm:grid-cols-2">
                     {[
                         abl && {
-                            n: '01', t: L('Marka önemli değil', "Brand doesn't matter"),
-                            d: L(`Marka, model+seri’nin üstüne eklendiğinde hatayı ${fmtN(Math.abs(abl.brand_series_model.MAE - abl.series_model.MAE), loc)}₺ oynatıyor. Marka zaten model’in içinde — rozet, sinyal değil.`,
-                                `Adding brand on top of series+model moves the error by ₺${fmtN(Math.abs(abl.brand_series_model.MAE - abl.series_model.MAE), loc)}. Brand is already inside model — a badge, not a price signal.`),
+                            n: '01', t: L('Marka tek başına sinyal eklemez', "Brand doesn't add signal"),
+                            d: L(
+                                `Seri ve araç modelinin üstüne marka eklemek hatayı yalnızca ${fmtN(Math.abs(abl.brand_series_model.mae - abl.series_model.mae), loc)}₺ oynatıyor. Marka zaten model adının içinde.`,
+                                `Adding brand on top of series+model shifts MAE by just ₺${fmtN(Math.abs(abl.brand_series_model.mae - abl.series_model.mae), loc)}. Brand is already inside the car model name.`,
+                            ),
                             rows: [
-                                { l: L('yalnız brand', 'brand only'), w: 100, c: '#c9c6bf', v: abl.brand_only.MAPE.toFixed(2) },
-                                { l: L('seri+model', 'series+model'), w: (abl.series_model.MAPE / abl.brand_only.MAPE) * 100, c: '#047857', v: abl.series_model.MAPE.toFixed(2) },
-                                { l: L('+ brand', '+ brand'), w: (abl.brand_series_model.MAPE / abl.brand_only.MAPE) * 100, c: '#047857', v: abl.brand_series_model.MAPE.toFixed(2) },
+                                { l: L('yalnız marka', 'brand only'), w: 100, c: '#c9c6bf', v: pctFmt(abl.brand_only.mape, 2) },
+                                { l: L('seri+model', 'series+model'), w: (abl.series_model.mape / abl.brand_only.mape) * 100, c: '#047857', v: pctFmt(abl.series_model.mape, 2) },
+                                { l: L('+ marka', '+ brand'), w: (abl.brand_series_model.mape / abl.brand_only.mape) * 100, c: '#047857', v: pctFmt(abl.brand_series_model.mape, 2) },
                             ],
-                            s: L("Theil's U = 1.00 · model markayı zaten belirliyor", "Theil's U = 1.00 · model already determines brand"),
+                            s: L(`Theil's U = ${d.drivers?.association?.theils_series_given_model} · model seriyi ve markayı belirler`, `Theil's U = ${d.drivers?.association?.theils_series_given_model} · model determines series & brand`),
                         },
-                        // The hedonic regression's controlled effects — read, not typed: these were
-                        // hardcoded from the July run (−7.1 / −14.6) and outlived it.
-                        hed && {
-                            n: '02', t: L('km ve yaş, kontrol edilmiş etki', 'km & age, all else equal'),
-                            d: hedCenter
-                                ? L(`Hedonik regresyonda, medyan araçta (${hedCenter.age} yıl, ${fmtN(hedCenter.km, loc)} km): bir yıl daha ${sPct(hed.age_pct)}, 100 bin km daha ${sPct(hed.km100k_pct)}.`,
-                                    `In the hedonic regression, at the median car (${hedCenter.age} years, ${fmtN(hedCenter.km, loc)} km): one more year ${sPct(hed.age_pct)}, 100,000 more km ${sPct(hed.km100k_pct)}.`)
-                                : L(`Hedonik regresyonda: bir yıl daha ${sPct(hed.age_pct)}, 100 bin km daha ${sPct(hed.km100k_pct)}.`,
-                                    `In the hedonic regression: one more year ${sPct(hed.age_pct)}, 100,000 more km ${sPct(hed.km100k_pct)}.`),
+                        hedAge && hedKm && {
+                            n: '02', t: L('km ve yaş, araç modeli sabitken', 'km & age, within the same car model'),
+                            d: L(
+                                `Medyan araç merkezinde (${hed.center.age} yaş, ${fmtN(hed.center.km, loc)} km): bir yıl daha ${sPct(hedAge.pct)}, +100 bin km ${sPct(hedKm.pct)}.`,
+                                `At the typical car (${hed.center.age} yrs, ${fmtN(hed.center.km, loc)} km): +1 year ${sPct(hedAge.pct)}, +100k km ${sPct(hedKm.pct)}.`,
+                            ),
                             rows: [
-                                { l: L('km · 100k başına', 'km · per 100k'), w: 100, c: '#e08a1e', v: sPct(hed.km100k_pct) },
-                                { l: L('yaş · yıl başına', 'age · per year'), w: (Math.abs(hed.age_pct) / Math.abs(hed.km100k_pct)) * 100, c: '#e08a1e', v: sPct(hed.age_pct) },
+                                { l: L('km · +100k', 'km · +100k'), w: 100, c: '#e08a1e', v: sPct(hedKm.pct) },
+                                { l: L('yaş · +1 yıl', 'age · +1 yr'), w: (Math.abs(hedAge.pct) / Math.abs(hedKm.pct)) * 100, c: '#e08a1e', v: sPct(hedAge.pct) },
                             ],
-                            // `hedonic` is the model-control column since the generator's 2026-09-28 run —
-                            // effects within one model name, as the decision note prints them. "Every 95%
-                            // CI excludes zero" was the old bootstrap's claim; in this column age² and
-                            // +1 litre do not.
-                            s: hed.control === 'model'
-                                ? L(`hedonik R² ${hed.r2.toFixed(3)} · aynı model adı içinde`, `hedonic R² ${hed.r2.toFixed(3)} · within one model name`)
-                                : L(`hedonik R² ${hed.r2.toFixed(3)}`, `hedonic R² ${hed.r2.toFixed(3)}`),
+                            s: L(`hedonik kat dışı R² ${hedR2?.toFixed(3)} · aynı araç modeli içinde`, `hedonic OOF R² ${hedR2?.toFixed(3)} · within one car model`),
                         },
-                        tiers.length >= 3 && {
-                            n: '03', t: L('Taban nadir araçlarda çöküyor', 'The baseline collapses on rare cars'),
-                            d: L(`Emsal medyanı araçların %${tiers[0][2]}’ini aynı model ve yıldan fiyatlıyor. Emsali olmayan araç modelin tüm yılların medyanına, o da yoksa genel medyana iner; her basamakta hata sertçe büyür.`,
-                                `The comparable median prices ${tiers[0][2]}% of cars from the same model and year. A car with no comparable steps down to the model's all-year median, then the global one, and the error grows sharply at each step.`),
-                            rows: tiers.slice(0, 3).map((r: any, i: number) => ({
-                                l: [L('model+yıl', 'model+year'), L('model fb', 'model fb'), L('global fb', 'global fb')][i],
-                                w: (r[4] / tiers[2][4]) * 100,
+                        tierRows.length >= 3 && {
+                            n: '03', t: L('Emsal medyanı nadir araçta çöküyor', 'Baseline collapses on rare cars'),
+                            d: L(
+                                `Emsal medyanı ilanların ${pctFmt(tierRows[0].share_pct, 1)}’inde aynı model+yılı buluyor; emsal bittiğinde tüm yıllara ve genel medyana düşerken hata sertçe katlanıyor.`,
+                                `The comparable median matches ${pctFmt(tierRows[0].share_pct, 1)} in its exact cell; stepping down to all-years or global median multiplies the error.`,
+                            ),
+                            rows: tierRows.map((r: any, i: number) => ({
+                                l: [L('model+yıl', 'model+year'), L('tüm yıllar', 'all years'), L('genel med.', 'global')][i],
+                                w: (r.mae / tierRows[2].mae) * 100,
                                 c: ['#047857', '#e08a1e', '#ef4444'][i],
-                                v: fmtK(r[4], loc),
+                                v: r.mae >= 1e6 ? fmtM(r.mae) : fmtK(r.mae, loc),
                             })),
-                            s: L(`%${tiers[0][2]} emsalli · %${(tiers[1][2] + tiers[2][2]).toFixed(2)} emsalsiz, basamak iniyor`, `${tiers[0][2]}% with a comparable · ${(tiers[1][2] + tiers[2][2]).toFixed(2)}% without, stepping down`),
+                            s: L(`${pctFmt(tierRows[0].share_pct, 2)} emsalli · ${pctFmt(tierRows[1].share_pct + tierRows[2].share_pct, 2)} emsalsiz düşüş`, `${pctFmt(tierRows[0].share_pct, 2)} matched · ${pctFmt(tierRows[1].share_pct + tierRows[2].share_pct, 2)} fallback`),
                         },
-                        {
-                            n: '04', t: L('Kirli veri, fiyatlamadan önce çözüldü', 'Dirty data, handled before pricing'),
-                            d: L(`${fmtN(meta.n_raw, loc)} snapshot → ${fmtN(meta.n_dedup, loc)} ilan; ${coMiss ? `${coMiss.n_columns} spec kolonu` : 'spec kolonları'} birlikte boşalıyor (katalog çöküşü); ham "G" segmenti bozuk bir MPV etiketiydi, seriden yeniden türetildi.`,
-                                `${fmtN(meta.n_raw, loc)} snapshots → ${fmtN(meta.n_dedup, loc)} listings; ${coMiss ? `${coMiss.n_columns} spec columns` : 'spec columns'} go missing together (catalog collapse); the raw "G" segment was a corrupt MPV mislabel, re-derived from series.`),
+                        iv?.single && iv?.scale && {
+                            n: '04', t: L('Ölçek aralığı nadir araç açığını kapatır', 'Scale model fixes rare-car coverage'),
+                            d: L(
+                                `Sabit tek pay emsalsiz araçta kapsamayı ${pctFmt(iv.single.no_comparable_pct, 1)} seviyesine düşürürken, araca özel ölçek modeli ${pctFmt(iv.scale.no_comparable_pct, 1)} ile %90 hedefini tutar.`,
+                                `A fixed margin drops to ${pctFmt(iv.single.no_comparable_pct, 1)} coverage on comparable-less cars, whereas the vehicle-adaptive scale model holds ${pctFmt(iv.scale.no_comparable_pct, 1)}.`,
+                            ),
                             rows: [
-                                { l: L('ham kolon', 'raw columns'), w: 100, c: '#c9c6bf', v: '117' },
-                                { l: L('tutulan', 'kept'), w: (keptCols / 117) * 100, c: '#047857', v: String(keptCols) },
+                                { l: L('tek pay · emsalsiz', 'single · no comp.'), w: iv.single.no_comparable_pct, c: '#ef4444', v: pctFmt(iv.single.no_comparable_pct, 1) },
+                                { l: L('ölçek · emsalsiz', 'scale · no comp.'), w: iv.scale.no_comparable_pct, c: '#047857', v: pctFmt(iv.scale.no_comparable_pct, 1) },
                             ],
-                            s: coMiss ? L(`${coMiss.n_columns} spec kolonu birlikte eksik · %${coMiss.co_missing_pct} birlikte`, `${coMiss.n_columns} spec columns miss together · ${coMiss.co_missing_pct}% co-missing`) : '',
+                            s: L(`girdi gruplarında ≥5 puan sapan: tek pay ${iv.single.input_groups_off_5} · ölçek ${iv.scale.input_groups_off_5}`, `input groups off ≥5 pts: fixed ${iv.single.input_groups_off_5} · scale ${iv.scale.input_groups_off_5}`),
                         },
                     ].filter(Boolean).map((f: any) => (
-                        <div key={f.n} className={`${S.card} flex flex-col p-4 ${f.wide ? 'sm:col-span-2 lg:col-span-2' : ''}`}>
+                        <div key={f.n} className={`${S.card} flex flex-col p-4`}>
                             <div className="font-mono text-[11px] font-semibold text-[#9a9a92]">{f.n}</div>
                             <div className="mt-1.5 text-[14.5px] font-semibold tracking-[-0.01em] text-[#1a1a1a]">{f.t}</div>
                             <div className="mt-2 flex-1 text-[12.5px] leading-[1.5] text-[#5f5f5a]">{f.d}</div>
@@ -337,38 +326,41 @@ export default function FinalOverview({ initialData }: Props) {
                     <span className={S.n}>[04]</span><h2 className={S.h2}>{L('Veri ve yöntem', 'Data & method')}</h2>
                 </div>
                 <p className={`${S.lede} mb-5`}>
-                    {L('Gerçek TR plakalı 2.el ilan detay sayfaları, dört dönem, ilan başına tek kayıt. Tarayıcının getirdiğinin üçte biri aynı ilanın tekrarı.',
-                        'Real TR-registered used-car detail pages, four snapshots, one listing per ad. A third of what the scraper returns is the same ad seen again.')}
+                    {L(
+                        `Gerçek TR plakalı 2. el ilan detay sayfaları, ${ov.n_snapshots} tarama (${ov.date_start} – ${ov.date_end}), ilan başına tek kayıt.`,
+                        `Real TR-registered used-car detail pages across ${ov.n_snapshots} snapshots (${ov.date_start} – ${ov.date_end}), deduplicated to one listing per ad.`,
+                    )}
                 </p>
 
                 <div className={`${S.card} mb-4 p-4`}>
                     <div className={`${S.cap} mb-3`}>{L('tarama → tekilleştirme', 'scrape → dedup')}</div>
                     <div className="mb-2 flex items-center gap-3">
                         <div className="flex h-[34px] w-full items-center rounded-[8px] bg-[#c9c6bf] px-3 font-mono text-[12.5px] font-semibold text-white">
-                            {fmtN(meta.n_raw, loc)} {L('ham snapshot', 'raw snapshots')}
+                            {fmtN(ov.n_raw, loc)} {L('ham snapshot', 'raw rows')}
                         </div>
                     </div>
                     <div className="flex items-center gap-3">
-                        <div className="flex h-[34px] items-center rounded-[8px] bg-[#047857] px-3 font-mono text-[12.5px] font-semibold text-white" style={{ width: `${(meta.n_dedup / meta.n_raw) * 100}%` }}>
-                            {fmtN(meta.n_dedup, loc)} {L('ilan', 'listings')}
+                        <div className="flex h-[34px] items-center rounded-[8px] bg-[#047857] px-3 font-mono text-[12.5px] font-semibold text-white" style={{ width: `${(ov.n_listings / ov.n_raw) * 100}%` }}>
+                            {fmtN(ov.n_listings, loc)} {L('ilan', 'listings')}
                         </div>
-                        <span className="shrink-0 font-mono text-[11.5px] text-[#5f5f5a]">{L('ad_id başına en son', 'latest per ad_id')}</span>
+                        <span className="shrink-0 font-mono text-[11.5px] text-[#5f5f5a]">{L('ilan numarası başına en son', 'latest per listing ID')}</span>
                     </div>
                     <p className="mt-3 text-[12.5px] leading-[1.55] text-[#5f5f5a]">
-                        {L(`Aradaki ${fmtN(residue, loc)} satır aynı ilanın dört dönemde yeniden taranmış hâli — veri değil, tarama artığı. Dedup, ad_id üzerinden ve CV bölünmesinden ÖNCE çalışır; böylece aynı ilan (ad_id) fold'lara yayılıp skoru şişiremez.`,
-                            `The ${fmtN(residue, loc)} rows between are the same ad re-scraped across four snapshots — scrape residue, not data. Dedup runs on ad_id before the CV split, so the same ad (ad_id) can't straddle folds and inflate the score.`)}
+                        {L(
+                            `Aradaki ${fmtN(residue, loc)} satır aynı ilanın sonraki taramalardaki tekrarıdır. Tekilleştirme CV bölünmesinden önce çalıştığı için aynı ilan iki farklı kata sızmaz.`,
+                            `The ${fmtN(residue, loc)} rows between are re-scraped copies of the same ads. Deduplication runs before the 5-fold split so no listing straddles train and validation folds.`,
+                        )}
                     </p>
                 </div>
 
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
                     {[
-                        { v: fmtN(meta.n_dedup, loc), k: L('tekil ilan', 'unique listings') },
-                        { v: fmtN(meta.n_raw, loc), k: L('ham snapshot', 'raw snapshots') },
-                        { v: String(keptCols), k: L('kullanılan değişken', 'features used') },
-                        pd && { v: fmtM(pd.median), k: L('medyan fiyat', 'median price') },
-                        // en: a brand name uppercased under Turkish rules reads "AUDİ".
-                        meta.brands && { v: fmtN(meta.brands.bmw, loc), k: 'BMW', en: true },
-                        meta.brands && { v: fmtN(meta.brands.audi, loc), k: 'Audi', en: true },
+                        { v: fmtN(ov.n_listings, loc), k: L('tekil ilan', 'unique listings') },
+                        { v: fmtN(ov.n_raw, loc), k: L('ham satır', 'raw rows') },
+                        { v: `${keptCols} / ${rawCols}`, k: L('öznitelik / ham', 'features / raw') },
+                        ov.price && { v: fmtM(ov.price.median), k: L('medyan fiyat', 'median price') },
+                        ov.brands && { v: fmtN(ov.brands.bmw, loc), k: 'BMW', en: true },
+                        ov.brands && { v: fmtN(ov.brands.audi, loc), k: 'Audi', en: true },
                     ].filter(Boolean).map((p: any) => (
                         <div key={p.k} className={`${S.card} px-[13px] py-[13px]`}>
                             <div className={`${S.mono} text-[19px] font-bold leading-none text-[#1a1a1a]`}>{p.v}</div>
@@ -381,10 +373,10 @@ export default function FinalOverview({ initialData }: Props) {
                     {[
                         L('hedef log1p(fiyat)', 'target log1p(price)'),
                         L('5-fold OOF · sızıntısız', '5-fold OOF · leak-free'),
-                        L('bölünmeden önce ad_id dedup', 'dedup on ad_id before split'),
-                        pd && L(`P10–P90 ${fmtM(pd.p10)} – ${fmtM(pd.p90)}`, `P10–P90 ${fmtM(pd.p10)} – ${fmtM(pd.p90)}`),
+                        L('bölünmeden önce dedup', 'dedup before split'),
+                        ov.price && `P10–P90 ${fmtM(ov.price.p10)} – ${fmtM(ov.price.p90)}`,
                         L('hedonik + LOFO + SHAP', 'hedonic + LOFO + SHAP'),
-                        L('drift KS · PSI · EMD', 'drift KS · PSI · EMD'),
+                        L('ölçek aralığı + tek ileri test', 'scale interval + forward test'),
                     ].filter(Boolean).map((c: any) => (
                         <span key={c} className="rounded-[8px] border border-[#e4e2dd] bg-[#fdfcf9] px-[10px] py-[6px] font-mono text-[11.5px] text-[#5f5f5a]">{c}</span>
                     ))}
@@ -397,19 +389,17 @@ export default function FinalOverview({ initialData }: Props) {
                     <span className={S.n}>[05]</span><h2 className={S.h2}>{L('Yığın ve derinlemesine', 'Stack & deep dives')}</h2>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                    {['FastAPI', 'uvicorn', 'LightGBM', 'scikit-learn · TF-IDF+SVD', 'DuckDB', 'boto3 · S3', 'SciPy', 'pandas · NumPy', 'Railway', 'Next.js'].map((s) => (
+                    {['FastAPI', 'uvicorn', 'LightGBM', 'CatBoost', 'TreeSHAP', 'TF-IDF+SVD', 'DuckDB', 'boto3 · S3', 'Railway', 'Next.js'].map((s) => (
                         <span key={s} className="rounded-[8px] border border-[#e4e2dd] bg-[#fdfcf9] px-[11px] py-[6px] font-mono text-[12px] text-[#33332f]">{s}</span>
                     ))}
                 </div>
 
-                <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                     {[
                         { href: '/projects/car-price/report', t: L('Karar notu', 'Decision note'), d: L('ne yapmalı, ne kadar para', 'what to do, and what it is worth') },
+                        { href: '/projects/car-price/report/technical', t: L('Teknik rapor', 'Technical report'), d: L('protokol, ölçek aralığı ve SHAP', 'protocol, scale interval & SHAP') },
                         { href: '/projects/car-price/predict', t: L('Canlı tahmin', 'Live prediction'), d: L('/api/predict’i dene', 'try /api/predict') },
                         { href: '/projects/car-price/dashboard', t: L('Pazar panosu', 'Market dashboard'), d: L('sunucu-taraflı BI + TR haritası', 'server-side BI + TR map') },
-                        { href: '/projects/car-price/drift', t: L('Veri kayması', 'Data drift'), d: 'KS + Wasserstein' },
-                        { href: '/projects/car-price/shap', t: L('SHAP açıklamaları', 'SHAP explanations'), d: L('öznitelik katkıları', 'feature attributions') },
-                        { href: '/projects/car-price/report/technical', t: L('Teknik rapor', 'Technical report'), d: L('protokol, kontroller, sınırlar', 'protocol, checks, limits') },
                     ].map((l) => (
                         <Link key={l.href} href={localize(l.href, lang)} className={`${S.card} block px-[15px] py-3 transition-colors hover:border-[#cfe8dc]`}>
                             <div className="text-[13px] font-semibold text-[#1a1a1a]">{l.t} →</div>

@@ -49,8 +49,8 @@ export const HOME_PROJECTS: HomeProject[] = [
         kind: 'live',
         title: 'Used Car Market Analysis',
         description: {
-            en: 'End-to-end ML system on LightGBM with TF-IDF+SVD text features — scraping, dedup, leak-free 5-fold evaluation, drift monitoring, SHAP explainability, and a FastAPI serving layer. The complete production cycle, not just a notebook.',
-            tr: 'LightGBM ve TF-IDF+SVD metin öznitelikleriyle kurulmuş, uçtan uca bir ML sistemi: veri toplama, tekilleştirme, sızıntısız 5-fold değerlendirme, drift izleme, SHAP açıklanabilirliği ve FastAPI servis katmanı. Bu sadece bir defter değil, eksiksiz bir üretim döngüsü.',
+            en: 'End-to-end ML system on LightGBM with TF-IDF+SVD text features — scraping, dedup, leak-free 5-fold evaluation, vehicle-adaptive 90% intervals, forward testing, SHAP explainability, and a FastAPI serving layer. The complete production cycle, not just a notebook.',
+            tr: 'LightGBM ve TF-IDF+SVD metin öznitelikleriyle kurulmuş, uçtan uca bir ML sistemi: veri toplama, tekilleştirme, sızıntısız 5-fold değerlendirme, araca özel %90 aralık, ileri test, SHAP açıklanabilirliği ve FastAPI servis katmanı. Bu sadece bir defter değil, eksiksiz bir üretim döngüsü.',
         },
         stack: 'LightGBM · FastAPI · DuckDB · Railway',
         cover: 'chart',

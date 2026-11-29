@@ -19,7 +19,7 @@ import rehypeStringify from 'rehype-stringify';
 // figure alone on its line (verified across all eight documents).
 
 export type ReportKind = 'car-price' | 'text-analysis';
-export type ReportVariant = 'business' | 'technical' | 'shap';
+export type ReportVariant = 'business' | 'technical';
 export type ReportLang = 'tr' | 'en';
 
 export type Block =
@@ -256,7 +256,7 @@ export const getReport = cache(async (
     const route = {
         business: `${pre}/projects/car-price/report`,
         technical: `${pre}/projects/car-price/report/technical`,
-        shap: `${pre}/projects/car-price/shap`,
+        shap: `${pre}/projects/car-price/report/technical#s-5`,
     };
 
     const blocks: Block[] = [];

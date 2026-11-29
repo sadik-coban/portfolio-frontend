@@ -190,28 +190,10 @@ export const carService = {
         }
     },
 
-    getDriftAnalysis: async (refVer: string, currVer: string) => {
-        const response = await carApi.get(`/drift/${refVer}/${currVer}`);
-        return response.data.results;
-    },
-
-    // --- SNAPSHOT-BASED DRIFT (data snapshots, not model versions) ---
     // --- PRICE PREDICTION (best model: LightGBM · TF-IDF+SVD, served from memory) ---
     predictBest: async (input: Record<string, any>) => {
         const response = await carApi.post('/api/predict', input);
         return response.data;
-    },
-
-    getSnapshots: async (): Promise<{ date: string; specific_count: number; until_count: number }[]> => {
-        const response = await carApi.get('/api/snapshots');
-        return response.data.snapshots || [];
-    },
-
-    getDataDrift: async (ref: string, curr: string, mode: 'specific' | 'until' = 'specific', brand?: string) => {
-        const params = new URLSearchParams({ ref, curr, mode });
-        if (brand) params.set('brand', brand);
-        const response = await carApi.get(`/api/data-drift?${params.toString()}`);
-        return response.data.results;
     },
 
     // Fiyat Tahmini Yap (Mapping Uygulanmış Hali)
