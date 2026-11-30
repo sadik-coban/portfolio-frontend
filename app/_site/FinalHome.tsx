@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from 'react';
-import Image from 'next/image';
 import Link from 'next/link';
 import { useLang, LangSwitch, localize } from './i18n';
 import { Monogram } from './Monogram';
@@ -59,16 +58,12 @@ export default function FinalHome({
         id: ChartId;
         label: string;
         src: string;
-        width: number;
-        height: number;
         caption: string;
     }[] = [
         {
             id: 'shap',
             label: 'SHAP',
-            src: `/report-figures/car-price/home/${lang}-shap.webp`,
-            width: lang === 'tr' ? 1845 : 1828,
-            height: lang === 'tr' ? 1114 : 1112,
+            src: `/report-figures/car-price/home/${lang}-shap.svg`,
             caption: L(
                 '29.988 ilanın kat dışı SHAP katkıları · en etkili 10 öznitelik',
                 'Out-of-fold SHAP impact across 29,988 listings · top 10 features',
@@ -77,9 +72,7 @@ export default function FinalHome({
         {
             id: 'pred',
             label: L('Tahmin vs Gerçek', 'Pred vs Actual'),
-            src: `/report-figures/car-price/home/${lang}-pred-vs-true.webp`,
-            width: 1451,
-            height: 1112,
+            src: `/report-figures/car-price/home/${lang}-pred-vs-true.svg`,
             caption: L(
                 'Kat dışı tahmin ve gerçek ilan fiyatı yoğunluğu',
                 'Out-of-fold prediction vs actual listing price density',
@@ -88,9 +81,7 @@ export default function FinalHome({
         {
             id: 'interval',
             label: L('%90 Aralık', '90% Interval'),
-            src: `/report-figures/car-price/home/${lang}-interval.webp`,
-            width: 1792,
-            height: lang === 'tr' ? 956 : 952,
+            src: `/report-figures/car-price/home/${lang}-interval.svg`,
             caption: L(
                 'Fiyat çeyrekleri, emsalsiz ilanlar ve ileri test kapsaması',
                 'Coverage across quartiles, comparable-less cars, and forward test',
@@ -318,18 +309,14 @@ export default function FinalHome({
                             className="flex min-h-[240px] items-center justify-center sm:min-h-[310px] transition-opacity hover:opacity-90"
                             title={L('Teknik raporda incele', 'Inspect in technical report')}
                         >
-                            <Image
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img
                                 key={currentChart.src}
                                 src={currentChart.src}
                                 alt={currentChart.caption}
-                                width={currentChart.width}
-                                height={currentChart.height}
-                                sizes="(max-width: 1024px) 94vw, 540px"
-                                quality={90}
-                                priority={currentChart.id === 'shap'}
-                                className={`h-auto mix-blend-multiply ${
-                                    currentChart.id === 'pred' ? 'max-h-[340px] w-auto mx-auto' : 'w-full'
-                                }`}
+                                loading={currentChart.id === 'shap' ? 'eager' : 'lazy'}
+                                decoding="async"
+                                className="h-auto w-full mix-blend-multiply"
                             />
                         </Link>
                         <p className="mt-2 font-mono text-[11px] text-[#86857e]">
