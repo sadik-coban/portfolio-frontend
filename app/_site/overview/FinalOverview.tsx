@@ -11,13 +11,17 @@ type Props = { initialData?: any };
 
 const fmtN = (n: number, loc: string) => Math.round(n).toLocaleString(loc);
 const fmtK = (n: number, loc: string) => '₺' + Math.round(n / 1000).toLocaleString(loc) + 'K';
-const fmtM = (n: number) => '₺' + (n / 1e6).toFixed(2) + 'M';
 
 export default function FinalOverview({ initialData }: Props) {
     const { t, lang } = useLang();
     const L = (tr: string, en: string) => (lang === 'tr' ? tr : en);
     const loc = lang === 'tr' ? 'tr-TR' : 'en-US';
-    const pctFmt = (v: number, digits = 1) => (lang === 'tr' ? `%${v.toFixed(digits)}` : `${v.toFixed(digits)}%`);
+    const fmtDec = (v: number, digits: number) => v.toLocaleString(loc, { minimumFractionDigits: digits, maximumFractionDigits: digits });
+    const fmtM = (n: number) => '₺' + fmtDec(n / 1e6, 2) + 'M';
+    const pctFmt = (v: number, digits = 1) => {
+        const s = fmtDec(v, digits);
+        return lang === 'tr' ? `%${s}` : `${s}%`;
+    };
     const sPct = (v: number) => `${v < 0 ? '−' : '+'}${pctFmt(Math.abs(v), 2)}`;
 
     const d = initialData;
@@ -92,7 +96,7 @@ export default function FinalOverview({ initialData }: Props) {
             <div className="mt-9 grid grid-cols-2 gap-3 lg:grid-cols-4">
                 {[
                     { v: pctFmt(win.mape, 2), k: 'MAPE · OOF', n: L('ortalama mutlak % hata', 'mean abs. % error'), teal: true },
-                    { v: win.r2.toFixed(4), k: 'R² · OOF', n: L('açıklanan varyans', 'variance explained'), teal: true },
+                    { v: fmtDec(win.r2, 4), k: 'R² · OOF', n: L('açıklanan varyans', 'variance explained'), teal: true },
                     { v: fmtK(win.mae, loc), k: 'MAE', n: `${fmtK(win.medae, loc)} ${L('medyan mutlak hata', 'median abs. error')}`, teal: true },
                     { v: fmtN(ov.n_listings, loc), k: L('ilan', 'listings'), n: L('tekilleştirilmiş · TR plakalı', 'deduped · TR-plated') },
                 ].map((m) => (
@@ -177,7 +181,7 @@ export default function FinalOverview({ initialData }: Props) {
                             <Arrow />
                             <Node teal t="lgb_service" d={L('paket bellekte · thread-kilitli', 'bundle in memory · thread-locked')} tag={L('açılışta yüklenir', 'boot-loaded')} />
                             <Arrow />
-                            <Node teal t="predict" d={L('expm1(clip) · %90 conformal aralık', 'expm1(clip) · 90% conformal interval')} tag="≤15M cap" />
+                            <Node teal t="predict" d={L('expm1(clip) · %90 ölçek aralığı', 'expm1(clip) · 90% scale interval')} tag="≤15M cap" />
                         </div>
                     </div>
 
@@ -190,7 +194,7 @@ export default function FinalOverview({ initialData }: Props) {
                     </div>
                     <p className="mt-4 max-w-[70ch] text-[12.5px] leading-[1.6] text-[#5f5f5a]">
                         <b className="text-[#33332f]">{L('Paket: ', 'Bundle: ')}</b>
-                        <code className="rounded-[4px] bg-[#f3f1ec] px-[5px] font-mono text-[11.5px]">{'{model, tfidf, cat_maps, feat_cols}'}</code>
+                        <code className="rounded-[4px] bg-[#f3f1ec] px-[5px] font-mono text-[11.5px]">{'{model, scale_model, tfidf, cat_maps, feat_cols}'}</code>
                         {L(
                             ' — 9 kategorik + 14 sayısal + serbest metin model & series → TF-IDF → TruncatedSVD (170 boyut). Eğitim ve servis ayrışamaz: tek paket kendi ön-işlemesini taşır.',
                             ' — 9 categoricals + 14 numerics + free-text model & series → TF-IDF → TruncatedSVD (170 dims). Train and serve stay identical: one bundle carries its own preprocessing.',
@@ -227,7 +231,7 @@ export default function FinalOverview({ initialData }: Props) {
                                     ].filter((r) => r.m).map((r) => (
                                         <tr key={r.k} className={r.win ? 'bg-[#eef6f1]' : ''}>
                                             <td className={`border-t border-[#ece9e3] px-3 py-2 text-left ${r.win ? 'font-semibold text-[#065f46]' : r.base ? 'text-[#5f5f5a]' : 'text-[#33332f]'}`}>{r.k}</td>
-                                            {[pctFmt(r.m.mape, 2), r.m.r2.toFixed(4), fmtN(r.m.mae, loc), fmtN(r.m.medae, loc), fmtN(r.m.rmse, loc)].map((v, i) => (
+                                            {[pctFmt(r.m.mape, 2), fmtDec(r.m.r2, 4), fmtN(r.m.mae, loc), fmtN(r.m.medae, loc), fmtN(r.m.rmse, loc)].map((v, i) => (
                                                 <td key={i} className="border-t border-[#ece9e3] px-3 py-2 text-right tabular-nums">{v}</td>
                                             ))}
                                         </tr>
@@ -280,7 +284,7 @@ export default function FinalOverview({ initialData }: Props) {
                                 { l: L('km · +100k', 'km · +100k'), w: 100, c: '#e08a1e', v: sPct(hedKm.pct) },
                                 { l: L('yaş · +1 yıl', 'age · +1 yr'), w: (Math.abs(hedAge.pct) / Math.abs(hedKm.pct)) * 100, c: '#e08a1e', v: sPct(hedAge.pct) },
                             ],
-                            s: L(`hedonik kat dışı R² ${hedR2?.toFixed(3)} · aynı araç modeli içinde`, `hedonic OOF R² ${hedR2?.toFixed(3)} · within one car model`),
+                            s: L(`hedonik kat dışı R² ${hedR2 != null ? fmtDec(hedR2, 3) : ''} · aynı araç modeli içinde`, `hedonic OOF R² ${hedR2 != null ? fmtDec(hedR2, 3) : ''} · within one car model`),
                         },
                         tierRows.length >= 3 && {
                             n: '03', t: L('Emsal medyanı nadir araçta çöküyor', 'Baseline collapses on rare cars'),

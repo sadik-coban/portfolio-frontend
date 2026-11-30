@@ -76,13 +76,13 @@ export default function PaperShell({ children }: { children: React.ReactNode }) 
                             <ul className="space-y-2.5 text-[14px] font-medium text-[#5f5f5a]">
                                 <li><a href={site.social.github} target="_blank" rel="noopener noreferrer" className="transition-colors hover:text-[#047857]">GitHub ↗</a></li>
                                 <li><a href={site.social.linkedin} target="_blank" rel="noopener noreferrer" className="transition-colors hover:text-[#047857]">LinkedIn ↗</a></li>
-                                <li><a href={`mailto:${site.social.email}`} className="transition-colors hover:text-[#047857]">Email ↗</a></li>
+                                <li><a href={`mailto:${site.social.email}`} className="transition-colors hover:text-[#047857]">{lang === 'tr' ? 'E-posta ↗' : 'Email ↗'}</a></li>
                             </ul>
                         </div>
                     </div>
                     <div className="flex flex-col-reverse sm:flex-row items-start sm:items-center justify-between gap-2 border-t border-[#e9e7e2] pt-6">
                         <span className="font-mono text-[12px] font-medium text-[#565650]">© {year} {site.brand}. {t('footer.rights')}</span>
-                        <span className="font-mono text-[12px] text-[#9a9a92]">Built with Next.js &amp; Tailwind</span>
+                        <span className="font-mono text-[12px] text-[#9a9a92]">{lang === 'tr' ? 'Next.js ve Tailwind ile geliştirildi' : 'Built with Next.js & Tailwind'}</span>
                     </div>
                 </footer>
             </div>

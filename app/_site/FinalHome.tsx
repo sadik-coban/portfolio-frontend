@@ -11,7 +11,7 @@ import { site } from './site-config';
 import { WRITING_ENABLED } from './writing-config';
 import { jumpToSection } from './jump';
 
-/** The price model's headline numbers, read server-side from public/report-data.json. */
+/** The price model's headline numbers, read server-side from public/site_data.json. */
 export type HomeMetrics = { listings: number; r2: number; mape: number; mae: number };
 
 // Homepage in the July layout (254aee0): a two-column hero with a figure, one strip of the model's
@@ -27,14 +27,19 @@ export default function FinalHome({ recentPosts, curve, metrics }: {
     const { t, lang } = useLang();
     const loc = lang === 'tr' ? 'tr-TR' : 'en-US';
     const L = (tr: string, en: string) => (lang === 'tr' ? tr : en);
-    // Stable per language: AreaFigure memoises its chart options on it.
+    const fmtDec = (n: number, d: number) => n.toLocaleString(loc, { minimumFractionDigits: d, maximumFractionDigits: d });
+    // Stable per language: AreaFigure memoises its chart options on these formatters.
     const ageLabel = useCallback((x: number) => (lang === 'tr' ? `${x} yaş` : `age ${x}`), [lang]);
+    const priceLabel = useCallback(
+        (v: number) => `₺${v.toLocaleString(loc, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}M`,
+        [loc],
+    );
 
     const cells = metrics ? [
         { v: metrics.listings.toLocaleString(loc), k: L('Modellenen ilan', 'Listings modelled') },
-        { v: metrics.r2.toFixed(4), k: L('Çapraz-doğrulanmış R²', 'Cross-validated R²'), accent: true },
-        { v: lang === 'tr' ? `%${metrics.mape.toFixed(2)}` : `${metrics.mape.toFixed(2)}%`, k: L('Out-of-fold MAPE', 'Out-of-fold MAPE') },
-        { v: '₺' + Math.round(metrics.mae / 1000).toLocaleString(loc) + 'K', k: L('Out-of-fold MAE', 'Out-of-fold MAE') },
+        { v: fmtDec(metrics.r2, 4), k: L('Çapraz-doğrulanmış R²', 'Cross-validated R²'), accent: true },
+        { v: lang === 'tr' ? `%${fmtDec(metrics.mape, 2)}` : `${fmtDec(metrics.mape, 2)}%`, k: L('Kat dışı MAPE', 'Out-of-fold MAPE') },
+        { v: '₺' + Math.round(metrics.mae / 1000).toLocaleString(loc) + 'K', k: L('Kat dışı MAE', 'Out-of-fold MAE') },
     ] : [];
     // One row per group, its tools on a single line.
     const skills = HOME_ARSENAL.map((g) => ({ group: g.group[lang], tools: g.tools }));
@@ -66,7 +71,7 @@ export default function FinalHome({ recentPosts, curve, metrics }: {
                             <span className="text-[14px] font-semibold text-[#1a1a1a]">{t('home.figCaption')}</span>
                             {metrics && <span className="shrink-0 font-mono text-[11px] font-medium tracking-[0.05em] text-[#6b6a63]">{metrics.listings.toLocaleString(loc)} {L('ilan', 'listings')}</span>}
                         </figcaption>
-                        <AreaFigure data={curve} variant="hero" xLabel={ageLabel} />
+                        <AreaFigure data={curve} variant="hero" xLabel={ageLabel} priceLabel={priceLabel} />
                     </figure>
                 )}
             </section>
@@ -90,7 +95,7 @@ export default function FinalHome({ recentPosts, curve, metrics }: {
             <section id="projects" className="scroll-mt-8 border-t border-[#e9e7e2] py-14">
                 {/* This section is the whole list — there is no /projects index to point to. */}
                 <h2 className="m-0 mb-3.5 font-mono text-[13px] font-medium uppercase tracking-[0.15em] text-[#5f5f5a]">{t('home.workLabel')}</h2>
-                {HOME_PROJECTS.map((p) => <ProjectCard key={p.title} project={p} curve={curve} xLabel={ageLabel} />)}
+                {HOME_PROJECTS.map((p) => <ProjectCard key={p.href} project={p} curve={curve} xLabel={ageLabel} />)}
                 <div className="border-t border-[#e9e7e2]" />
             </section>
 

@@ -20,9 +20,9 @@ export interface ProjectMetric {
 export const isExternalHref = (href: string) => /^https?:\/\//.test(href);
 
 export interface HomeProject {
-    domain: string;
+    domain: Bi;
     kind: 'live' | 'case' | 'package' | 'site';
-    title: string;
+    title: Bi;
     /** Rendered by ProjectText: plain copy, except `[label](href)` becomes a link. */
     description: Bi;
     stack: string;
@@ -45,9 +45,9 @@ export interface HomeProject {
 
 export const HOME_PROJECTS: HomeProject[] = [
     {
-        domain: 'Deployment · MLOps',
+        domain: { en: 'Deployment · MLOps', tr: 'Üretim · MLOps' },
         kind: 'live',
-        title: 'Used Car Market Analysis',
+        title: { en: 'Used Car Market Analysis', tr: 'İkinci El Araç Piyasası Analizi' },
         description: {
             en: 'End-to-end ML system on LightGBM with TF-IDF+SVD text features — scraping, dedup, leak-free 5-fold evaluation, vehicle-adaptive 90% intervals, forward testing, SHAP explainability, and a FastAPI serving layer. The complete production cycle, not just a notebook.',
             tr: 'LightGBM ve TF-IDF+SVD metin öznitelikleriyle kurulmuş, uçtan uca bir ML sistemi: veri toplama, tekilleştirme, sızıntısız 5-fold değerlendirme, araca özel %90 aralık, ileri test, SHAP açıklanabilirliği ve FastAPI servis katmanı. Bu sadece bir defter değil, eksiksiz bir üretim döngüsü.',
@@ -76,9 +76,9 @@ export const HOME_PROJECTS: HomeProject[] = [
     // Authorship is stated plainly: DESCRIPTION lists Nihat Tak as author/maintainer and
     // Sadık Çoban as contributor (ctb), so the card says contributor, not author.
     {
-        domain: 'Open source · R',
+        domain: { en: 'Open source · R', tr: 'Açık kaynak · R' },
         kind: 'package',
-        title: 'MFF — Meta Fuzzy Functions',
+        title: { en: 'MFF — Meta Fuzzy Functions', tr: 'MFF — Meta Fuzzy Functions' },
         description: {
             en: 'An R package on CRAN for fuzzy meta-ensembles. It takes the validation predictions of several base learners — penalised regression, random forest, XGBoost, LightGBM — learns membership weights over that prediction space with Fuzzy C-Means, possibilistic FCM, Gustafson–Kessel or k-means, and fits one regression per cluster, tuned by grid search on validation loss. [Nihat Tak](https://www.nihattak.com) is the author; I am a contributor (ctb).',
             tr: 'CRAN’de yayımlanan, bulanık meta-topluluklar için bir R paketi. Birden çok temel öğrenicinin — cezalı regresyon, rastgele orman, XGBoost, LightGBM — doğrulama tahminlerini alıyor, bu uzayda Fuzzy C-Means, olabilirlikçi FCM, Gustafson–Kessel ya da k-ortalamalar ile üyelik ağırlıkları öğreniyor ve her küme için doğrulama kaybına göre ayarlanmış ayrı bir regresyon kuruyor. Paketin yazarı [Nihat Tak](https://www.nihattak.com); ben katkıda bulunan (ctb) olarak yer alıyorum.',
@@ -107,9 +107,9 @@ export const HOME_PROJECTS: HomeProject[] = [
     // what the domain itself answers: served by Vercel, nameservers on Cloudflare, MX on Zoho.
     // "400+ members" and the Core AI Director role are the club site's own words.
     {
-        domain: 'Web platform · Infrastructure',
+        domain: { en: 'Web platform · Infrastructure', tr: 'Web platformu · Altyapı' },
         kind: 'site',
-        title: 'DSC Marmara — Club Website & Infrastructure',
+        title: { en: 'DSC Marmara — Club Website & Infrastructure', tr: 'DSC Marmara — Kulüp Sitesi ve Altyapısı' },
         description: {
             en: 'The website of Data Science Club · Marmara University, a student club of 400+ members, which I built and run as its Core AI Director: a bilingual (EN/TR) Next.js site with team profiles, an MDX blog and a contact form that delivers through the Zoho Mail API. I also run what it stands on — the domain and DNS on Cloudflare, hosting on Vercel, the club’s mail on Zoho, and its search presence (structured data, IndexNow).',
             tr: 'Marmara Üniversitesi Veri Bilimi Kulübü’nün (400+ üye) sitesi; kulübün Core AI Direktörü olarak kurdum ve yönetiyorum: ekip profilleri, MDX blog ve Zoho Mail API üzerinden gönderen bir iletişim formu olan iki dilli (TR/EN) bir Next.js sitesi. Dayandığı altyapıyı da ben yönetiyorum — Cloudflare’de alan adı ve DNS, Vercel’de barındırma, kulübün Zoho e-postası ve arama görünürlüğü (yapılandırılmış veri, IndexNow).',

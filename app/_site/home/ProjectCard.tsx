@@ -20,10 +20,11 @@ export function ProjectCard({ project, curve, xLabel }: {
     xLabel: (x: number) => string;
 }) {
     const { t, lang } = useLang();
+    const L = (tr: string, en: string) => (lang === 'tr' ? tr : en);
     // A website is live too: it takes the green badge, with its own label.
     const live = project.kind === 'live' || project.kind === 'site';
     const badge = t(project.kind === 'live' ? 'home.live' : project.kind === 'site' ? 'home.site' : project.kind === 'package' ? 'home.package' : 'home.case');
-    const coverLabel = project.cover === 'choropleth' ? 'choropleth' : project.cover === 'package' ? 'CRAN' : project.cover === 'logo' ? 'live site' : 'live API';
+    const coverLabel = project.cover === 'choropleth' ? L('harita', 'choropleth') : project.cover === 'package' ? 'CRAN' : project.cover === 'logo' ? L('canlı site', 'live site') : L('canlı API', 'live API');
 
     return (
         <article className="group relative grid grid-cols-1 items-center gap-6 border-t border-[#e9e7e2] py-7 sm:grid-cols-[248px_1fr] sm:gap-8">
@@ -48,7 +49,7 @@ export function ProjectCard({ project, curve, xLabel }: {
 
             <div>
                 <div className="mb-2.5 flex flex-wrap items-center gap-3">
-                    <span className="font-mono text-[11px] font-medium uppercase tracking-[0.15em] text-[#6b6a63]">{project.domain}</span>
+                    <span className="font-mono text-[11px] font-medium uppercase tracking-[0.15em] text-[#6b6a63]">{project.domain[lang]}</span>
                     <span className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${live ? 'bg-emerald-500/10 text-[#047857]' : 'bg-[#86857e]/12 text-[#5f5f5a]'}`}>
                         <span className={live ? 'h-[5px] w-[5px] rounded-full bg-[#059669]' : 'h-[5px] w-[5px] rounded-[1px] bg-[#86857e]'} />
                         {badge}
@@ -56,7 +57,7 @@ export function ProjectCard({ project, curve, xLabel }: {
                 </div>
                 <div className="mb-2 flex items-baseline justify-between gap-4">
                     <h3 className="m-0 text-[21px] font-semibold tracking-[-0.026em] text-[#1a1a1a] transition-colors duration-200 group-hover:text-[#047857] md:text-[23px]">
-                        <ProjectLink href={project.href} lang={lang} className="after:absolute after:inset-0 after:content-['']">{project.title}</ProjectLink>
+                        <ProjectLink href={project.href} lang={lang} className="after:absolute after:inset-0 after:content-['']">{project.title[lang]}</ProjectLink>
                     </h3>
                     <span aria-hidden="true" className="shrink-0 text-[18px] text-[#047857] transition-colors duration-200 group-hover:text-[#1a1a1a]">↗</span>
                 </div>
