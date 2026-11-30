@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from 'react';
+import Image from 'next/image';
 import Link from 'next/link';
 import { useLang, LangSwitch, localize } from './i18n';
 import { Monogram } from './Monogram';
@@ -10,6 +11,7 @@ import { StatisticalBackdrop } from './home/StatisticalBackdrop';
 /** Headline model metrics read server-side from public/site_data.json. */
 export type HomeMetrics = { listings: number; r2: number; mape: number; mae: number };
 export type HomeBaseline = { baselineMae: number; improvementPct: number };
+type ChartId = 'shap' | 'pred' | 'interval';
 
 export default function FinalHome({
     metrics,
@@ -23,6 +25,7 @@ export default function FinalHome({
     const { lang } = useLang();
     const L = (tr: string, en: string) => (lang === 'tr' ? tr : en);
     const [copied, setCopied] = useState(false);
+    const [activeChart, setActiveChart] = useState<ChartId>('shap');
     const copyEmail = async () => {
         try {
             await navigator.clipboard.writeText(site.social.email);
@@ -52,7 +55,49 @@ export default function FinalHome({
         ? Math.max(12, Math.min(92, Math.round((metrics.mae / baseline.baselineMae) * 100)))
         : 57;
 
-    const figHedonic = `/report-figures/car-price/${lang}-02-hedonic-effects.png`;
+    const charts: {
+        id: ChartId;
+        label: string;
+        src: string;
+        width: number;
+        height: number;
+        caption: string;
+    }[] = [
+        {
+            id: 'shap',
+            label: 'SHAP',
+            src: `/report-figures/car-price/home/${lang}-shap.webp`,
+            width: lang === 'tr' ? 1845 : 1828,
+            height: lang === 'tr' ? 1114 : 1112,
+            caption: L(
+                '29.988 ilanın kat dışı SHAP katkıları · en etkili 10 öznitelik',
+                'Out-of-fold SHAP impact across 29,988 listings · top 10 features',
+            ),
+        },
+        {
+            id: 'pred',
+            label: L('Tahmin vs Gerçek', 'Pred vs Actual'),
+            src: `/report-figures/car-price/home/${lang}-pred-vs-true.webp`,
+            width: 1451,
+            height: 1112,
+            caption: L(
+                'Kat dışı tahmin ve gerçek ilan fiyatı yoğunluğu',
+                'Out-of-fold prediction vs actual listing price density',
+            ),
+        },
+        {
+            id: 'interval',
+            label: L('%90 Aralık', '90% Interval'),
+            src: `/report-figures/car-price/home/${lang}-interval.webp`,
+            width: 1792,
+            height: lang === 'tr' ? 956 : 952,
+            caption: L(
+                'Fiyat çeyrekleri, emsalsiz ilanlar ve ileri test kapsaması',
+                'Coverage across quartiles, comparable-less cars, and forward test',
+            ),
+        },
+    ];
+    const currentChart = charts.find((c) => c.id === activeChart) ?? charts[0];
 
     const introLinkCls =
         'font-medium text-[#1a1a1a] underline decoration-[#047857]/45 decoration-[1.5px] underline-offset-[4px] transition-colors hover:text-[#047857] hover:decoration-[#047857]';
@@ -82,10 +127,6 @@ export default function FinalHome({
         summary: L(
             'Türkiye ikinci el pazarından toplanıp tekilleştirilmiş BMW ve Audi ilanları üzerinde LightGBM ve TF-IDF+SVD ile kurduğum fiyat tahmin sistemi. Kat dışı hata değerlendirmesi, araca özel %90 aralıklar, SHAP analizi ve canlı FastAPI servisi içerir.',
             'End-to-end pricing system built on deduplicated Turkish BMW and Audi listings with LightGBM and TF-IDF+SVD text features. Evaluates errors out-of-fold and serves vehicle-adaptive 90% intervals, SHAP explanations, and a live FastAPI backend.',
-        ),
-        figAlt: L(
-            'Aynı araç modeli içinde kontrollü hedonik fiyat farkları',
-            'Controlled within-model hedonic price differences',
         ),
         links: [
             { label: L('Genel bakış', 'Overview'), href: '/projects/car-price' },
@@ -129,7 +170,7 @@ export default function FinalHome({
             <section className="relative flex min-h-[78vh] flex-col justify-between overflow-hidden border-b border-[#e5e2dc]">
                 <StatisticalBackdrop />
 
-                <header className="relative z-10 mx-auto flex w-full max-w-[940px] items-center justify-between px-6 py-5">
+                <header className="relative z-10 mx-auto flex w-full max-w-[1040px] items-center justify-between px-6 py-5">
                     <Monogram />
                     <nav className="flex items-center gap-5 text-[13.5px] font-medium text-[#5f5f5a]">
                         <a href="#work" className="hover:text-[#1a1a1a] transition-colors">{L('Çalışmalar', 'Work')}</a>
@@ -175,14 +216,14 @@ export default function FinalHome({
                 </div>
             </section>
 
-            {/* Open 920px projects showcase */}
-            <main id="work" className="mx-auto max-w-[920px] scroll-mt-6 px-6">
+            {/* Open 1040px projects showcase */}
+            <main id="work" className="mx-auto max-w-[1040px] scroll-mt-6 px-6">
                 <div className="pt-12 font-mono text-[11px] uppercase tracking-[0.12em] text-[#86857e]">
                     {L('01 · Seçili Çalışmalar', '01 · Selected Work')}
                 </div>
 
                 {/* Primary project: open 2-col split, no boxed card */}
-                <article className="grid grid-cols-1 items-center gap-8 border-b border-[#e5e2dc] pt-6 pb-12 lg:grid-cols-[1.1fr_0.9fr] lg:gap-9">
+                <article className="grid grid-cols-1 items-center gap-8 border-b border-[#e5e2dc] pt-6 pb-12 lg:grid-cols-[0.95fr_1.05fr] lg:gap-10">
                     <div>
                         <div className="flex items-baseline justify-between gap-4">
                             <h2 className="text-[22px] font-bold tracking-[-0.025em] text-[#1a1a1a]">
@@ -256,18 +297,51 @@ export default function FinalHome({
                         </div>
                     </div>
 
-                    <Link
-                        href={localize('/projects/car-price/report/technical', lang)}
-                        className="block rounded-[8px] transition-opacity hover:opacity-90"
-                        title={L('Teknik raporda incele', 'Inspect in technical report')}
-                    >
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                            src={figHedonic}
-                            alt={car.figAlt}
-                            className="h-auto w-full mix-blend-multiply"
-                        />
-                    </Link>
+                    <div>
+                        <div className="mb-3 flex flex-wrap items-center gap-1.5" role="tablist">
+                            {charts.map((c) => {
+                                const on = c.id === activeChart;
+                                return (
+                                    <button
+                                        key={c.id}
+                                        type="button"
+                                        role="tab"
+                                        aria-selected={on}
+                                        onClick={() => setActiveChart(c.id)}
+                                        className={`rounded-full px-2.5 py-1 font-mono text-[11px] transition-colors ${
+                                            on
+                                                ? 'bg-[#1a1a1a] font-medium text-[#f7f6f3]'
+                                                : 'border border-[#dcd8d0] bg-transparent text-[#5f5f5a] hover:border-[#047857] hover:text-[#047857]'
+                                        }`}
+                                    >
+                                        {c.label}
+                                    </button>
+                                );
+                            })}
+                        </div>
+                        <Link
+                            href={localize('/projects/car-price/report/technical', lang)}
+                            className="flex min-h-[240px] items-center justify-center sm:min-h-[310px] transition-opacity hover:opacity-90"
+                            title={L('Teknik raporda incele', 'Inspect in technical report')}
+                        >
+                            <Image
+                                key={currentChart.src}
+                                src={currentChart.src}
+                                alt={currentChart.caption}
+                                width={currentChart.width}
+                                height={currentChart.height}
+                                sizes="(max-width: 1024px) 94vw, 540px"
+                                quality={90}
+                                priority={currentChart.id === 'shap'}
+                                className={`h-auto mix-blend-multiply ${
+                                    currentChart.id === 'pred' ? 'max-h-[340px] w-auto mx-auto' : 'w-full'
+                                }`}
+                            />
+                        </Link>
+                        <p className="mt-2 font-mono text-[11px] text-[#86857e]">
+                            {currentChart.caption}
+                        </p>
+                    </div>
                 </article>
 
                 {/* MFF + DSC Marmara open 2-col row */}
@@ -333,7 +407,7 @@ export default function FinalHome({
                         {L('02 · Hakkımda', '02 · About')}
                     </div>
 
-                    <div className="mt-5 grid grid-cols-1 gap-10 md:grid-cols-[1.2fr_0.8fr] md:gap-12">
+                    <div className="mt-5 grid grid-cols-1 gap-10 md:grid-cols-[1.1fr_0.9fr] md:gap-12">
                         <div className="space-y-4 text-[14.5px] leading-[1.7] text-[#454540]">
                             <p>
                                 {L(
@@ -350,7 +424,7 @@ export default function FinalHome({
                         </div>
 
                         <dl className="divide-y divide-[#e5e2dc] border-y border-[#e5e2dc] text-[13.5px]">
-                            <div className="flex items-baseline justify-between gap-4 py-3">
+                            <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-3">
                                 <dt className="font-mono text-[11.5px] uppercase tracking-[0.06em] text-[#86857e]">
                                     {L('Eğitim', 'Education')}
                                 </dt>
@@ -358,7 +432,7 @@ export default function FinalHome({
                                     {L('Marmara Üniversitesi, İstatistik (4. Sınıf)', 'Marmara University, Statistics (Senior)')}
                                 </dd>
                             </div>
-                            <div className="flex items-baseline justify-between gap-4 py-3">
+                            <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-3">
                                 <dt className="font-mono text-[11.5px] uppercase tracking-[0.06em] text-[#86857e]">
                                     {L('Konum', 'Location')}
                                 </dt>
@@ -366,11 +440,11 @@ export default function FinalHome({
                                     {L('İstanbul, Türkiye', 'Istanbul, Turkey')}
                                 </dd>
                             </div>
-                            <div className="flex items-baseline justify-between gap-4 py-3">
+                            <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-3">
                                 <dt className="font-mono text-[11.5px] uppercase tracking-[0.06em] text-[#86857e]">
                                     {L('E-posta', 'Email')}
                                 </dt>
-                                <dd className="flex items-center gap-2.5 text-right">
+                                <dd className="flex flex-wrap items-center justify-end gap-2.5 text-right">
                                     <a href={`mailto:${site.social.email}`} className="font-medium text-[#1a1a1a] hover:text-[#047857] hover:underline underline-offset-4 transition-colors">
                                         {site.social.email}
                                     </a>
@@ -383,7 +457,7 @@ export default function FinalHome({
                                     </button>
                                 </dd>
                             </div>
-                            <div className="flex items-baseline justify-between gap-4 py-3">
+                            <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-3">
                                 <dt className="font-mono text-[11.5px] uppercase tracking-[0.06em] text-[#86857e]">
                                     GitHub
                                 </dt>
@@ -393,7 +467,7 @@ export default function FinalHome({
                                     </a>
                                 </dd>
                             </div>
-                            <div className="flex items-baseline justify-between gap-4 py-3">
+                            <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-3">
                                 <dt className="font-mono text-[11.5px] uppercase tracking-[0.06em] text-[#86857e]">
                                     LinkedIn
                                 </dt>

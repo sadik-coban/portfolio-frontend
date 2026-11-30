@@ -129,7 +129,7 @@ export default function FinalShell({
                             </button>
                         </div>
                         <Link
-                            href={localize('/#projects', lang)}
+                            href={localize('/#work', lang)}
                             onClick={() => setOpen(false)}
                             className="mb-4 flex items-center gap-[11px] rounded-[8px] px-[10px] py-[9px] text-[13px] font-medium text-[#86857e] transition-colors hover:bg-[#f1efe9] hover:text-[#5f5f5a]"
                         >
@@ -155,7 +155,7 @@ export default function FinalShell({
                     {/* Up one level → the projects section on the homepage (there is no /projects index).
                         Same row shape as the nav, so it animates identically. */}
                     <Link
-                        href={localize('/#projects', lang)}
+                        href={localize('/#work', lang)}
                         title={collapsed ? t('nav.projects') : undefined}
                         aria-label={t('nav.projects')}
                         className="mt-3 flex items-center rounded-[8px] py-[9px] text-[13px] font-medium text-[#86857e] transition-colors hover:bg-[#f1efe9] hover:text-[#5f5f5a]"

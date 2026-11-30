@@ -12,9 +12,9 @@ import { jumpToSection } from './jump';
 // `writing: true` marks an entry that only exists while WRITING_ENABLED is on. `section` marks
 // an in-page target: there is no /projects index, "Projects" is the homepage's projects section.
 const NAV: { key: string; href: string; writing?: boolean; section?: string }[] = [
-    { key: 'nav.projects', href: '/#projects', section: 'projects' },
+    { key: 'nav.projects', href: '/#work', section: 'work' },
     { key: 'nav.blog', href: '/blog', writing: true },
-    { key: 'nav.about', href: '/about' },
+    { key: 'nav.about', href: '/#about', section: 'about' },
 ].filter((n) => WRITING_ENABLED || !n.writing);
 
 /** Editorial paper chrome — nav (monogram + links + lang) and footer, light only. */

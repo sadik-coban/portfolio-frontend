@@ -24,7 +24,13 @@ export function pageSeo(lang: string, sub: string): Metadata {
     if (!page) return { alternates, openGraph };
     const title = tr ? page.title.tr : page.title.en;
     const description = tr ? page.description.tr : page.description.en;
-    return { title, description, alternates, openGraph: { ...openGraph, title, description } };
+    return {
+        title,
+        description,
+        alternates,
+        openGraph: { ...openGraph, title, description },
+        twitter: { card: 'summary_large_image', title, description },
+    };
 }
 
 type Bi = { en: string; tr: string };

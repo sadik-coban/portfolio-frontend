@@ -15,7 +15,7 @@ const nextConfig: NextConfig = {
       // page can come back without browsers holding on to a permanent redirect.
       {
         source: '/projects',
-        destination: '/#projects',
+        destination: '/#work',
         permanent: false,
       },
       {

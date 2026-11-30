@@ -20,36 +20,36 @@ export const site = {
     /** Browser-tab titles. `default` = home/fallback; other pages render as
      *  "<page title>" run through `template` → e.g. "About | Sadık Çoban". */
     title: {
-        default: 'Sadık Çoban | Data Scientist Portfolio',
+        default: 'Sadık Çoban | Statistics & Machine Learning',
         template: '%s | Sadık Çoban',
     },
 
     /** Site-wide fallback meta description (pages can override below). */
     description:
-        'Personal portfolio of Sadık Çoban — Data Scientist & MLOps Engineer building intelligent, end-to-end data systems: models, pipelines and the dashboards that ship them.',
+        'Personal portfolio of Sadık Çoban, a senior Statistics undergraduate at Marmara University working on statistical modelling, tabular machine learning, and verifiable data software.',
 
     /** Open Graph (link-preview) defaults. Leave `image` empty for no preview image. */
     openGraph: {
         siteName: 'Sadık Çoban',
         locale: 'en_US',
         type: 'website' as const,
-        title: 'Sadık Çoban | Data Scientist Portfolio',
-        description: 'Explore my Artificial Intelligence and Data Science projects.',
+        title: 'Sadık Çoban | Statistics & Machine Learning',
+        description: 'Statistical modelling, tabular machine learning, and open-source software by Sadık Çoban.',
         image: '', // e.g. '/og.png' (place the file in /public) — enables a large preview when set.
     },
 
     /** Twitter card. Becomes summary_large_image automatically when an image is set. */
     twitter: {
-        title: 'Sadık Çoban | Data Scientist Portfolio',
-        description: 'Explore my Artificial Intelligence and Data Science projects.',
+        title: 'Sadık Çoban | Statistics & Machine Learning',
+        description: 'Statistical modelling, tabular machine learning, and open-source software by Sadık Çoban.',
         image: '',
     },
 
     /** schema.org/Person JSON-LD, rendered in the root layout. */
     person: {
-        jobTitle: 'Data Scientist',
-        description: 'Specializing in Artificial Intelligence, Data Science, and MLOps.',
-        worksFor: 'Freelance / Open to Work',
+        jobTitle: 'Statistics Undergraduate',
+        description: 'Senior Statistics student at Marmara University focusing on statistical modelling, tabular machine learning, and verifiable software.',
+        worksFor: 'DSC Marmara',
     },
 
     /** Public profiles — feed JSON-LD `sameAs`, the footer icons and the contact email. */
@@ -61,8 +61,8 @@ export const site = {
 
     /** PWA manifest. */
     manifest: {
-        name: 'Sadık Çoban | Data Scientist Portfolio',
-        shortName: "Sadık's DS Portfolio",
+        name: 'Sadık Çoban | Statistics & Machine Learning',
+        shortName: "Sadık's Portfolio",
         themeColor: '#ffffff',
         backgroundColor: '#ffffff',
         icons: [
@@ -74,31 +74,31 @@ export const site = {
     /** Per-page SEO. Key = route path (no locale prefix). title → "<title> | brand". */
     pages: {
         '/': {
-            title: { en: 'Data Scientist Portfolio', tr: 'Veri Bilimci Portfolyosu' },
+            title: { en: 'Statistics & Machine Learning', tr: 'İstatistik ve Makine Öğrenmesi' },
             description: {
-                en: 'Data Scientist & MLOps Engineer building intelligent, end-to-end data systems — from models and pipelines to the dashboards that ship them.',
-                tr: 'Uçtan uca veri sistemleri kuran bir Veri Bilimci ve MLOps Mühendisi — modellerden veri hatlarına, onları sahaya çıkaran panolara kadar.',
+                en: 'Senior Statistics undergraduate at Marmara University working on statistical modelling, tabular machine learning, and verifiable data software.',
+                tr: 'Marmara Üniversitesi İstatistik 4. sınıf öğrencisi. İstatistiksel modelleme, tablosal makine öğrenmesi ve çıktıları doğrulanabilir veri yazılımları.',
             },
         },
         '/about': {
-            title: { en: 'About', tr: 'Hakkında' },
+            title: { en: 'About', tr: 'Hakkımda' },
             description: {
-                en: 'About Sadık Çoban — a Data Scientist & MLOps Engineer who builds and ships models end to end, from data collection to monitored production APIs.',
-                tr: 'Sadık Çoban hakkında — modeli veri toplamadan izlenen üretim API’sine kadar uçtan uca kuran bir Veri Bilimci ve MLOps Mühendisi.',
+                en: 'About Sadık Çoban, a senior Statistics undergraduate at Marmara University contributing to CRAN package MFF and serving as Project Coordinator at DSC Marmara.',
+                tr: 'Marmara Üniversitesi İstatistik 4. sınıf öğrencisi Sadık Çoban hakkında: CRAN paketi MFF katkıları ve DSC Marmara Proje Koordinatörlüğü.',
             },
         },
         '/projects/car-price': {
             title: { en: 'Used Car Market Analysis', tr: 'İkinci El Araç Piyasası Analizi' },
             description: {
-                en: 'An end-to-end car-price prediction & MLOps system on LightGBM with TF-IDF+SVD text features — scraping, dedup, leak-free 5-fold evaluation, vehicle-adaptive scale intervals, forward testing, SHAP explainability and a FastAPI serving layer.',
-                tr: 'LightGBM ve TF-IDF+SVD metin öznitelikleriyle kurulmuş uçtan uca araç fiyat tahmini ve MLOps sistemi — veri toplama, tekilleştirme, sızıntısız 5-fold değerlendirme, araca özel ölçek aralığı, ileri test, SHAP açıklanabilirliği ve FastAPI servis katmanı.',
+                en: 'An end-to-end car-price prediction system on LightGBM with TF-IDF+SVD text features: scraping, deduplication, leak-free 5-fold evaluation, vehicle-adaptive scale intervals, forward testing, SHAP explainability, and a FastAPI serving layer.',
+                tr: 'LightGBM ve TF-IDF+SVD metin öznitelikleriyle kurulmuş uçtan uca araç fiyat tahmini sistemi: veri toplama, tekilleştirme, sızıntısız 5-fold değerlendirme, araca özel ölçek aralığı, ileri test, SHAP açıklanabilirliği ve FastAPI servis katmanı.',
             },
         },
         '/projects/car-price/dashboard': {
             title: { en: 'Dashboard', tr: 'Pano' },
             description: {
-                en: 'Live market dashboard for the car-price project — price trends, brand ranges, mileage density and damage analysis over real listings.',
-                tr: 'Araç fiyatı projesinin canlı piyasa panosu — gerçek ilanlar üzerinde fiyat eğilimleri, marka aralıkları, kilometre yoğunluğu ve hasar analizi.',
+                en: 'Live market dashboard for the car-price project: price trends, brand ranges, mileage density, and damage analysis over real listings.',
+                tr: 'Araç fiyatı projesinin canlı piyasa panosu: gerçek ilanlar üzerinde fiyat eğilimleri, marka aralıkları, kilometre yoğunluğu ve hasar analizi.',
             },
         },
         '/projects/car-price/eda': {
@@ -125,8 +125,8 @@ export const site = {
         '/projects/car-price/report/technical': {
             title: { en: 'Technical Report', tr: 'Teknik Rapor' },
             description: {
-                en: 'The protocol behind the car-price model: cleaning and leakage checks, hedonic regression, model comparison, LOFO, vehicle-adaptive scale intervals, forward testing, and SHAP explainability — read directly from site_data.json.',
-                tr: 'Araç fiyat modelinin protokolü: temizlik ve sızıntı kontrolleri, hedonik regresyon, model karşılaştırma, LOFO, araca özel ölçek aralığı, ileri test ve SHAP açıklanabilirliği — doğrudan site_data.json çıktısından.',
+                en: 'The protocol behind the car-price model: cleaning and leakage checks, hedonic regression, model comparison, LOFO, vehicle-adaptive scale intervals, forward testing, and SHAP explainability, read directly from site_data.json.',
+                tr: 'Araç fiyat modelinin protokolü: temizlik ve sızıntı kontrolleri, hedonik regresyon, model karşılaştırma, LOFO, araca özel ölçek aralığı, ileri test ve SHAP açıklanabilirliği (site_data.json çıktısından).',
             },
         },
         '/projects/car-price/journal': {
@@ -139,8 +139,8 @@ export const site = {
         '/blog': {
             title: { en: 'Blog', tr: 'Blog' },
             description: {
-                en: 'Notes on data science, MLOps and the systems behind them, by Sadık Çoban.',
-                tr: 'Sadık Çoban’dan veri bilimi, MLOps ve arkalarındaki sistemler üzerine notlar.',
+                en: 'Notes on statistics, tabular machine learning, and the systems behind them, by Sadık Çoban.',
+                tr: 'Sadık Çoban’dan istatistik, tablosal makine öğrenmesi ve arkalarındaki sistemler üzerine notlar.',
             },
         },
     } as Record<string, PageSeo>,
@@ -156,7 +156,8 @@ export function personJsonLd() {
         url: site.baseUrl,
         jobTitle: site.person.jobTitle,
         description: site.person.description,
-        worksFor: { '@type': 'Organization', name: site.person.worksFor },
+        alumniOf: { '@type': 'CollegeOrUniversity', name: 'Marmara University' },
+        memberOf: { '@type': 'Organization', name: site.person.worksFor },
         sameAs: [site.social.github, site.social.linkedin],
     };
 }

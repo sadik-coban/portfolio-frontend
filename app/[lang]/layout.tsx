@@ -40,7 +40,7 @@ export const metadata: Metadata = {
     ...(site.openGraph.image ? { images: [site.openGraph.image] } : {}),
   },
   twitter: {
-    card: site.twitter.image ? "summary_large_image" : "summary",
+    card: "summary_large_image",
     title: site.twitter.title,
     description: site.twitter.description,
     ...(site.twitter.image ? { images: [site.twitter.image] } : {}),
