@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
+import { GithubIcon, LinkedinIcon } from '@/components/ui/social-icons';
 import { useLang, LangSwitch, localize } from './i18n';
 import { Monogram } from './Monogram';
 import { site } from './site-config';
@@ -186,6 +187,17 @@ export default function FinalHome({
                             className="inline-flex h-10 items-center rounded-[8px] bg-[#1a1a1a] px-5 text-[13.5px] font-semibold text-[#f7f6f3] transition-opacity hover:opacity-90"
                         >
                             {L('Çalışmaları gör ↓', 'Selected work ↓')}
+                        </a>
+                    </div>
+                    <div className="mt-4 flex items-center justify-center gap-5 text-[13px] font-medium text-[#5f5f5a] sm:hidden">
+                        <a href={site.social.github} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 hover:text-[#1a1a1a] transition-colors">
+                            <GithubIcon size={14} className="shrink-0" />
+                            <span>GitHub</span>
+                        </a>
+                        <span aria-hidden="true" className="text-[#ccc8c0]">·</span>
+                        <a href={site.social.linkedin} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 hover:text-[#1a1a1a] transition-colors">
+                            <LinkedinIcon size={14} className="shrink-0" />
+                            <span>LinkedIn</span>
                         </a>
                     </div>
                 </div>
