@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from 'react';
 import Link from 'next/link';
 import { useLang, LangSwitch, localize } from './i18n';
 import { Monogram } from './Monogram';
@@ -21,6 +22,16 @@ export default function FinalHome({
 }) {
     const { lang } = useLang();
     const L = (tr: string, en: string) => (lang === 'tr' ? tr : en);
+    const [copied, setCopied] = useState(false);
+    const copyEmail = async () => {
+        try {
+            await navigator.clipboard.writeText(site.social.email);
+            setCopied(true);
+            setTimeout(() => setCopied(false), 2000);
+        } catch {
+            // ignore clipboard errors
+        }
+    };
     const loc = lang === 'tr' ? 'tr-TR' : 'en-US';
     const fmtDec = (n: number, d: number) =>
         n.toLocaleString(loc, { minimumFractionDigits: d, maximumFractionDigits: d });
@@ -122,7 +133,7 @@ export default function FinalHome({
                     <Monogram />
                     <nav className="flex items-center gap-5 text-[13.5px] font-medium text-[#5f5f5a]">
                         <a href="#work" className="hover:text-[#1a1a1a] transition-colors">{L('Çalışmalar', 'Work')}</a>
-                        <Link href={localize('/about', lang)} className="hover:text-[#1a1a1a] transition-colors">{L('Hakkımda', 'About')}</Link>
+                        <a href="#about" className="hover:text-[#1a1a1a] transition-colors">{L('Hakkımda', 'About')}</a>
                         <a href={site.social.github} target="_blank" rel="noopener noreferrer" className="hidden sm:inline hover:text-[#1a1a1a] transition-colors">GitHub ↗</a>
                         <a href={site.social.linkedin} target="_blank" rel="noopener noreferrer" className="hidden sm:inline hover:text-[#1a1a1a] transition-colors">LinkedIn ↗</a>
                         <LangSwitch />
@@ -317,10 +328,89 @@ export default function FinalHome({
                     </article>
                 </div>
 
+                <section id="about" className="scroll-mt-8 border-b border-[#e5e2dc] py-12">
+                    <div className="font-mono text-[11px] uppercase tracking-[0.12em] text-[#86857e]">
+                        {L('02 · Hakkımda', '02 · About')}
+                    </div>
+
+                    <div className="mt-5 grid grid-cols-1 gap-10 md:grid-cols-[1.2fr_0.8fr] md:gap-12">
+                        <div className="space-y-4 text-[14.5px] leading-[1.7] text-[#454540]">
+                            <p>
+                                {L(
+                                    'Marmara Üniversitesi İstatistik 4. sınıf öğrencisiyim. Zamanımı istatistiksel modelleme, tablosal makine öğrenmesi ve çıktıları doğrulanabilir çalışan yazılımlar geliştirme arasında geçiriyorum.',
+                                    'I am a senior Statistics undergraduate at Marmara University. I spend my time bridging statistical modelling, tabular machine learning, and working software with verifiable outputs.'
+                                )}
+                            </p>
+                            <p>
+                                {L(
+                                    "Açık kaynaklı CRAN paketi MFF'in geliştiricilerinden biriyim ve DSC Marmara'da Proje Koordinatörü olarak görev alıyorum. Veri bilimi, makine öğrenmesi mühendisliği stajları, yeni mezun rolleri ve araştırma işbirlikleri için iletişime geçebilirsiniz.",
+                                    'I contribute to the CRAN package MFF and serve as Project Coordinator at DSC Marmara. Open to data science and ML engineering internships, new-grad roles, and research collaborations.'
+                                )}
+                            </p>
+                        </div>
+
+                        <dl className="divide-y divide-[#e5e2dc] border-y border-[#e5e2dc] text-[13.5px]">
+                            <div className="flex items-baseline justify-between gap-4 py-3">
+                                <dt className="font-mono text-[11.5px] uppercase tracking-[0.06em] text-[#86857e]">
+                                    {L('Eğitim', 'Education')}
+                                </dt>
+                                <dd className="text-right font-medium text-[#1a1a1a]">
+                                    {L('Marmara Üniversitesi, İstatistik (4. Sınıf)', 'Marmara University, Statistics (Senior)')}
+                                </dd>
+                            </div>
+                            <div className="flex items-baseline justify-between gap-4 py-3">
+                                <dt className="font-mono text-[11.5px] uppercase tracking-[0.06em] text-[#86857e]">
+                                    {L('Konum', 'Location')}
+                                </dt>
+                                <dd className="text-right font-medium text-[#1a1a1a]">
+                                    {L('İstanbul, Türkiye', 'Istanbul, Turkey')}
+                                </dd>
+                            </div>
+                            <div className="flex items-baseline justify-between gap-4 py-3">
+                                <dt className="font-mono text-[11.5px] uppercase tracking-[0.06em] text-[#86857e]">
+                                    {L('E-posta', 'Email')}
+                                </dt>
+                                <dd className="flex items-center gap-2.5 text-right">
+                                    <a href={`mailto:${site.social.email}`} className="font-medium text-[#1a1a1a] hover:text-[#047857] hover:underline underline-offset-4 transition-colors">
+                                        {site.social.email}
+                                    </a>
+                                    <button
+                                        type="button"
+                                        onClick={copyEmail}
+                                        className="rounded border border-[#dcd8d0] px-2 py-0.5 font-mono text-[11px] text-[#5f5f5a] transition-colors hover:border-[#047857] hover:text-[#047857]"
+                                    >
+                                        {copied ? L('Kopyalandı', 'Copied') : L('Kopyala', 'Copy')}
+                                    </button>
+                                </dd>
+                            </div>
+                            <div className="flex items-baseline justify-between gap-4 py-3">
+                                <dt className="font-mono text-[11.5px] uppercase tracking-[0.06em] text-[#86857e]">
+                                    GitHub
+                                </dt>
+                                <dd className="text-right">
+                                    <a href={site.social.github} target="_blank" rel="noopener noreferrer" className="font-medium text-[#047857] hover:underline underline-offset-4">
+                                        github.com/sadik-coban ↗
+                                    </a>
+                                </dd>
+                            </div>
+                            <div className="flex items-baseline justify-between gap-4 py-3">
+                                <dt className="font-mono text-[11.5px] uppercase tracking-[0.06em] text-[#86857e]">
+                                    LinkedIn
+                                </dt>
+                                <dd className="text-right">
+                                    <a href={site.social.linkedin} target="_blank" rel="noopener noreferrer" className="font-medium text-[#047857] hover:underline underline-offset-4">
+                                        linkedin.com/in/sadikcoban ↗
+                                    </a>
+                                </dd>
+                            </div>
+                        </dl>
+                    </div>
+                </section>
+
                 <footer className="flex flex-col gap-2 py-7 font-mono text-[11.5px] text-[#86857e] sm:flex-row sm:items-center sm:justify-between">
                     <span>© {new Date().getFullYear()} {site.brand} · {L('İstanbul', 'Istanbul')}</span>
                     <div className="flex flex-wrap items-center gap-5">
-                        <Link href={localize('/about', lang)} className="hover:text-[#1a1a1a]">{L('Hakkımda', 'About')}</Link>
+                        <a href="#about" className="hover:text-[#1a1a1a]">{L('Hakkımda', 'About')}</a>
                         <a href={site.social.github} target="_blank" rel="noopener noreferrer" className="hover:text-[#1a1a1a]">GitHub</a>
                         <a href={site.social.linkedin} target="_blank" rel="noopener noreferrer" className="hover:text-[#1a1a1a]">LinkedIn</a>
                         <a href={`mailto:${site.social.email}`} className="hover:text-[#1a1a1a]">{site.social.email}</a>
