@@ -43,7 +43,7 @@ export default function ReportView({ kind, active, kicker, title, doc }: {
 
     return (
         <NotebookShell active={active} lang={lang} title={title} contentKey={kind + ':' + active + ':' + lang}>
-            <div className="mb-7 border-b border-[#e9e7e2] pb-5">
+            <div className="mb-4">
                 <div className="mb-2 font-mono text-[12px] font-medium uppercase tracking-[0.14em] text-[#047857]">{kicker}</div>
                 <h1 className="text-[28px] font-bold tracking-[-0.041em] text-[#1a1a1a] md:text-[34px]">{title}</h1>
             </div>

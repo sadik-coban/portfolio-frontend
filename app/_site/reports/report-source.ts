@@ -83,9 +83,10 @@ const headings = (counter: { h2: number; h3: number }) => () => (tree: HastNode)
                 const first = node.children?.[0] as (HastNode & { value?: string }) | undefined;
                 const hit = first?.type === 'text' ? first.value?.match(/^\s*(\d+)\.\s+/) : null;
                 if (hit && first) first.value = first.value!.slice(hit[0].length);
+                const bandCls = (counter.h2 === 1 ? H2_BAND.replace('mt-16', 'mt-6') : H2_BAND).split(' ');
                 node.properties = {
                     ...(node.properties || {}), id: `s-${counter.h2}`, dataToc: '2',
-                    dataN: pad2(hit ? Number(hit[1]) : counter.h2), className: H2_BAND.split(' '),
+                    dataN: pad2(hit ? Number(hit[1]) : counter.h2), className: bandCls,
                 };
             } else {
                 counter.h3 += 1;
@@ -192,8 +193,8 @@ const tableStyle = () => (tree: HastNode) => {
  * Only names carrying an "i" actually need this; the rest are listed so the next product name
  * someone adds lands in the right place. Longest first, so "scikit-learn" is not cut at "scikit".
  */
-const FOREIGN_NAMES = ['scikit-learn', 'LightGBM', 'CatBoost', 'XGBoost', 'FastAPI', 'DuckDB', 'Plotly', 'native'];
-const FOREIGN_RE = new RegExp(`(${FOREIGN_NAMES.map((n) => n.replace(/[.*+?^${}()|[]\]/g, '\const toHtml = async (md: string, counter: { h2: number; h3: number }) => {')).join('|')})`, 'i');
+const FOREIGN_NAMES = ['scikit-learn', 'LightGBM', 'CatBoost', 'XGBoost', 'FastAPI', 'DuckDB', 'Plotly', 'native', 'final'];
+const FOREIGN_RE = new RegExp(`(${FOREIGN_NAMES.map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})`, 'i');
 
 const foreignNames = () => (tree: HastNode) => {
     const mark = (node: HastNode) => {
