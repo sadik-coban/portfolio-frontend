@@ -156,20 +156,20 @@ export default function FinalOverview({ initialData }: Props) {
                 </div>
                 <p className={`${S.lede} mb-5`}>
                     {L(
-                        'İki hat. Çevrimdışı: ilanlar bir DuckDB dosyasına ve nesne depolamadaki bir model paketine dönüşür. Çevrimiçi: FastAPI o paketi açılışta belleğe alır — ham 30 bin satır arka uçtan hiç çıkmaz.',
-                        'Two tracks. Offline, listings become a DuckDB file and a model bundle in object storage. Online, FastAPI loads that bundle into memory at boot — the raw 30K rows never leave the backend.',
+                        'İki hat. Çevrimdışı: ilanlar bir DuckDB dosyasına ve nesne depolamadaki bir model paketine dönüşür. Çevrimiçi: FastAPI açılışta paketi belleğe alır — ham 30 bin satır arka uçtan hiç çıkmaz.',
+                        'Two tracks. Offline, listings become a DuckDB file and a serving bundle in object storage. Online, FastAPI loads that bundle into memory at boot — the raw 30K rows never leave the backend.',
                     )}
                 </p>
                 <div className={`${S.card} px-4 pb-5 pt-4`}>
                     <div className={`${S.cap} mb-3 flex items-center gap-2`}><i className="h-2 w-2 rounded-[3px] bg-[#c9c6bf]" />{L('kurulum · çevrimdışı', 'build · offline')}</div>
                     <div className="flex items-stretch overflow-x-auto pb-1.5">
-                        <Node t={L('Taranan ilanlar', 'Scraped listings')} d={L(`${ov.n_snapshots} dönem · Oca–Haz 2026`, `${ov.n_snapshots} snapshots · Jan–Jun 2026`)} tag={fmtN(ov.n_raw, loc)} />
+                        <Node t={L('Taranan ilanlar', 'Scraped listings')} d={L(`${ov.n_snapshots} tarama · Oca–Haz 2026`, `${ov.n_snapshots} snapshots · Jan–Jun 2026`)} tag={fmtN(ov.n_raw, loc)} />
                         <Arrow />
-                        <Node t="cars.duckdb" d={L('dedup · TR plakalı · salt-okunur', 'dedup · TR-plated · read-only')} tag="Railway Volume" />
+                        <Node t="cars.duckdb" d={L('tekil · TR plakalı · salt-okunur', 'deduped · TR-plated · read-only')} tag="Railway Volume" />
                         <Arrow />
-                        <Node t={L('LightGBM eğitim', 'LightGBM train')} d={L('TF-IDF+SVD · log1p hedef', 'TF-IDF+SVD · log1p target')} tag="5-fold OOF" />
+                        <Node t={L('LightGBM eğitimi', 'LightGBM train')} d={L('TF-IDF+SVD · log1p hedef', 'TF-IDF+SVD · log1p target')} tag={L('5-fold kat dışı', '5-fold out-of-fold')} />
                         <Arrow />
-                        <Node t={L('S3 paketi', 'S3 bundle')} d="serving/…svd.txt" tag="Railway S3" />
+                        <Node t={L('S3 paketi', 'S3 bundle')} d="…svd.txt + encoders.pkl" tag="Railway S3" />
                     </div>
 
                     <div className="mt-5 border-t border-dashed border-[#ece9e3] pt-5">
@@ -179,14 +179,14 @@ export default function FinalOverview({ initialData }: Props) {
                             <Arrow />
                             <Node teal t="FastAPI v2.1.0" d={L('uvicorn · Railway', 'uvicorn · Railway')} tag="APIRouter" />
                             <Arrow />
-                            <Node teal t="lgb_service" d={L('paket bellekte · thread-kilitli', 'bundle in memory · thread-locked')} tag={L('açılışta yüklenir', 'boot-loaded')} />
+                            <Node teal t="lgb_service" d={L('paket bellekte · thread-safe', 'bundle in memory · thread-safe')} tag={L('açılışta yüklenir', 'boot-loaded')} />
                             <Arrow />
-                            <Node teal t="predict" d={L('expm1(clip) · %90 ölçek aralığı', 'expm1(clip) · 90% scale interval')} tag="≤15M cap" />
+                            <Node teal t="predict" d={L('expm1 · %90 ölçek aralığı + 10’da N', 'expm1 · 90% scale interval + N/10')} tag={L('ölçek + güven', 'scale + hit')} />
                         </div>
                     </div>
 
                     <div className="mt-4 flex flex-wrap gap-2">
-                        {[['POST', '/api/predict', ''], ['GET', '/api/bi/meta · /agg', ''], ['GET', '/docs', 'OpenAPI']].map(([m, p, x]) => (
+                        {[['POST', '/api/predict', ''], ['GET', '/api/bi/meta · /agg', '']].map(([m, p, x]) => (
                             <span key={p} className="rounded-[8px] border border-[#e4e2dd] bg-[#fbfbf9] px-[9px] py-[5px] font-mono text-[11px] text-[#33332f]">
                                 <b className={m === 'POST' ? 'text-[#047857]' : 'text-[#0d9aba]'}>{m}</b> {p}{x && <span className="text-[#86857e]"> · {x}</span>}
                             </span>
@@ -194,10 +194,10 @@ export default function FinalOverview({ initialData }: Props) {
                     </div>
                     <p className="mt-4 max-w-[70ch] text-[12.5px] leading-[1.6] text-[#5f5f5a]">
                         <b className="text-[#33332f]">{L('Paket: ', 'Bundle: ')}</b>
-                        <code className="rounded-[4px] bg-[#f3f1ec] px-[5px] font-mono text-[11.5px]">{'{model, scale_model, tfidf, cat_maps, feat_cols}'}</code>
+                        <code className="rounded-[4px] bg-[#f3f1ec] px-[5px] font-mono text-[11.5px]">{'{model, scale_model, comparables, tfidf, cat_maps, feat_cols}'}</code>
                         {L(
-                            ' — 9 kategorik + 14 sayısal + serbest metin model & series → TF-IDF → TruncatedSVD (170 boyut). Eğitim ve servis ayrışamaz: tek paket kendi ön-işlemesini taşır.',
-                            ' — 9 categoricals + 14 numerics + free-text model & series → TF-IDF → TruncatedSVD (170 dims). Train and serve stay identical: one bundle carries its own preprocessing.',
+                            ' — 9 kategorik + 14 sayısal + serbest metin model & series → TF-IDF → TruncatedSVD (170 boyut), ayrıca araca özel ölçek modeli ve emsal sayım tablosu. Eğitim ile servis aynı ön-işleme hattını paylaşır.',
+                            ' — 9 categoricals + 14 numerics + free-text model & series → TF-IDF → TruncatedSVD (170 dims), paired with the adaptive scale model and comparable counts. Training and serving share the exact same preprocessing.',
                         )}
                     </p>
                 </div>
@@ -210,11 +210,11 @@ export default function FinalOverview({ initialData }: Props) {
                         <span className={S.n}>[02]</span><h2 className={S.h2}>{L('Skorlar', 'Scores')}</h2>
                     </div>
                     <p className={`${S.lede} mb-5`}>
-                        {L('Üç varyant aynı sızıntısız 5-fold bölünmeyi paylaşıyor; medyan tabanı da aynı fold’larda koşuyor.',
-                            'Three variants share one leak-free 5-fold split; the median baseline runs on the same folds.')}
+                        {L('Üç model varyantı aynı sızıntısız 5-fold bölünmesini paylaşır; emsal medyanı tabanı da aynı katlarda hesaplanır.',
+                            'Three model variants share one leak-free 5-fold split, benchmarked against a comparable-median baseline on the same folds.')}
                     </p>
                     <div className={`${S.card} overflow-hidden`}>
-                        <div className={`${S.cap} px-4 pt-[13px]`}>{L('model karşılaştırma · 5-fold out-of-fold', 'model comparison · 5-fold out-of-fold')}</div>
+                        <div className={`${S.cap} px-4 pt-[13px]`}>{L('model karşılaştırması · 5-fold kat dışı', 'model comparison · 5-fold out-of-fold')}</div>
                         <div className="overflow-x-auto">
                             <table className="mt-2 w-full border-collapse font-mono text-[12.5px]">
                                 <thead>
@@ -242,8 +242,8 @@ export default function FinalOverview({ initialData }: Props) {
                         {iv?.scale && fwd && (
                             <p className="m-0 px-4 pb-4 pt-3 text-[12.5px] text-[#5f5f5a]">
                                 {L(
-                                    `★ yalnız MAPE kuralının kazananı; iki SVD varyantı pratikte berabere, CPU’da deterministik LightGBM servis edilir (${d.model.final_trees} ağaç). Analizde araca özel ölçek aralığı OOF’ta ${pctFmt(iv.scale.coverage_pct, 1)} (emsalsizde ${pctFmt(iv.scale.no_comparable_pct, 1)}, medyan genişlik ${pctFmt(iv.scale.width_median_pct, 1)}) ve sonradan gelen ${fmtN(fwd.test_n, loc)} yeni ilanda ${pctFmt(fwd.scale_coverage_pct, 1)} kapsama sağlar.`,
-                                    `★ wins the MAPE-only check; both SVD variants tie in practice and deterministic LightGBM (${d.model.final_trees} trees) is served. Evaluated with a vehicle-adaptive scale interval, OOF coverage holds at ${pctFmt(iv.scale.coverage_pct, 1)} (${pctFmt(iv.scale.no_comparable_pct, 1)} with zero comparables; median width ${pctFmt(iv.scale.width_median_pct, 1)}) and reaches ${pctFmt(fwd.scale_coverage_pct, 1)} on ${fmtN(fwd.test_n, loc)} unseen forward listings.`,
+                                    `★ yalnızca MAPE kriterini kazanır; iki SVD varyantı pratikte başa baştır ve CPU’da deterministik olduğu için LightGBM servis edilir (${d.model.final_trees} ağaç). Araca özel ölçek aralığı kat dışında ${pctFmt(iv.scale.coverage_pct, 1)} (emsalsizde ${pctFmt(iv.scale.no_comparable_pct, 1)}, medyan genişlik ${pctFmt(iv.scale.width_median_pct, 1)}) kapsama verir; sonradan gelen ${fmtN(fwd.test_n, loc)} yeni ilanda ise ${pctFmt(fwd.scale_coverage_pct, 1)} seviyesinde kalır.`,
+                                    `★ wins on MAPE alone; both SVD variants tie in practice, and deterministic CPU training selects LightGBM (${d.model.final_trees} trees). Vehicle-adaptive scale intervals reach ${pctFmt(iv.scale.coverage_pct, 1)} OOF coverage (${pctFmt(iv.scale.no_comparable_pct, 1)} with zero comparables; median width ${pctFmt(iv.scale.width_median_pct, 1)}) and hold at ${pctFmt(fwd.scale_coverage_pct, 1)} on ${fmtN(fwd.test_n, loc)} unseen forward listings.`,
                                 )}
                             </p>
                         )}
@@ -257,28 +257,28 @@ export default function FinalOverview({ initialData }: Props) {
                     <span className={S.n}>[03]</span><h2 className={S.h2}>{L('Veri gerçekte ne diyor', 'What the data actually says')}</h2>
                 </div>
                 <p className={`${S.lede} mb-5`}>
-                    {L('Fiyatı nasıl okuyacağını değiştiren temel bulgular.', 'Findings that change how you read an asking price.')}
+                    {L('İlan fiyatlarını yorumlarken belirleyici olan temel bulgular.', 'Core findings that change how you read an asking price.')}
                 </p>
                 <div className="grid gap-3 sm:grid-cols-2">
                     {[
                         abl && {
-                            n: '01', t: L('Marka tek başına sinyal eklemez', "Brand doesn't add signal"),
+                            n: '01', t: L('Marka tek başına sinyal eklemez', "Brand adds no standalone signal"),
                             d: L(
-                                `Seri ve araç modelinin üstüne marka eklemek hatayı yalnızca ${fmtN(Math.abs(abl.brand_series_model.mae - abl.series_model.mae), loc)}₺ oynatıyor. Marka zaten model adının içinde.`,
-                                `Adding brand on top of series+model shifts MAE by just ₺${fmtN(Math.abs(abl.brand_series_model.mae - abl.series_model.mae), loc)}. Brand is already inside the car model name.`,
+                                `Seri ve model bilgisinin üstüne marka eklemek ortalama hatayı yalnızca ₺${fmtN(Math.abs(abl.brand_series_model.mae - abl.series_model.mae), loc)} oynatıyor; çünkü marka zaten model adının içinde.`,
+                                `Adding brand on top of series+model shifts MAE by just ₺${fmtN(Math.abs(abl.brand_series_model.mae - abl.series_model.mae), loc)} — brand identity is already carried in the model name.`,
                             ),
                             rows: [
                                 { l: L('yalnız marka', 'brand only'), w: 100, c: '#c9c6bf', v: pctFmt(abl.brand_only.mape, 2) },
                                 { l: L('seri+model', 'series+model'), w: (abl.series_model.mape / abl.brand_only.mape) * 100, c: '#047857', v: pctFmt(abl.series_model.mape, 2) },
                                 { l: L('+ marka', '+ brand'), w: (abl.brand_series_model.mape / abl.brand_only.mape) * 100, c: '#047857', v: pctFmt(abl.brand_series_model.mape, 2) },
                             ],
-                            s: L(`Theil's U = ${d.drivers?.association?.theils_series_given_model} · model seriyi ve markayı belirler`, `Theil's U = ${d.drivers?.association?.theils_series_given_model} · model determines series & brand`),
+                            s: L(`Theil's U = ${d.drivers?.association?.theils_series_given_model != null ? fmtDec(d.drivers.association.theils_series_given_model, 3) : ''} · model adı seriyi ve markayı belirler`, `Theil's U = ${d.drivers?.association?.theils_series_given_model != null ? fmtDec(d.drivers.association.theils_series_given_model, 3) : ''} · model determines series & brand`),
                         },
                         hedAge && hedKm && {
-                            n: '02', t: L('km ve yaş, araç modeli sabitken', 'km & age, within the same car model'),
+                            n: '02', t: L('Aynı araç modelinde km ve yaş', 'Mileage & age within the same model'),
                             d: L(
-                                `Medyan araç merkezinde (${hed.center.age} yaş, ${fmtN(hed.center.km, loc)} km): bir yıl daha ${sPct(hedAge.pct)}, +100 bin km ${sPct(hedKm.pct)}.`,
-                                `At the typical car (${hed.center.age} yrs, ${fmtN(hed.center.km, loc)} km): +1 year ${sPct(hedAge.pct)}, +100k km ${sPct(hedKm.pct)}.`,
+                                `Tipik araç merkezinde (${hed.center.age} yaş, ${fmtN(hed.center.km, loc)} km): +1 yıl ${sPct(hedAge.pct)}, +100 bin km ${sPct(hedKm.pct)} fiyat farkıyla ilişkili.`,
+                                `At the typical car (${hed.center.age} yrs, ${fmtN(hed.center.km, loc)} km): +1 year aligns with ${sPct(hedAge.pct)} and +100k km with ${sPct(hedKm.pct)}.`,
                             ),
                             rows: [
                                 { l: L('km · +100k', 'km · +100k'), w: 100, c: '#e08a1e', v: sPct(hedKm.pct) },
@@ -289,8 +289,8 @@ export default function FinalOverview({ initialData }: Props) {
                         tierRows.length >= 3 && {
                             n: '03', t: L('Emsal medyanı nadir araçta çöküyor', 'Baseline collapses on rare cars'),
                             d: L(
-                                `Emsal medyanı ilanların ${pctFmt(tierRows[0].share_pct, 1)}’inde aynı model+yılı buluyor; emsal bittiğinde tüm yıllara ve genel medyana düşerken hata sertçe katlanıyor.`,
-                                `The comparable median matches ${pctFmt(tierRows[0].share_pct, 1)} in its exact cell; stepping down to all-years or global median multiplies the error.`,
+                                `Emsal medyanı ilanların ${pctFmt(tierRows[0].share_pct, 1)}’inde aynı model+yılı buluyor; emsal bittiğinde tüm yıllara veya genel medyana inince hata katlanıyor.`,
+                                `The comparable median matches ${pctFmt(tierRows[0].share_pct, 1)} of listings in its exact cell; stepping down to all-years or global median multiplies the error.`,
                             ),
                             rows: tierRows.map((r: any, i: number) => ({
                                 l: [L('model+yıl', 'model+year'), L('tüm yıllar', 'all years'), L('genel med.', 'global')][i],
@@ -303,8 +303,8 @@ export default function FinalOverview({ initialData }: Props) {
                         iv?.single && iv?.scale && {
                             n: '04', t: L('Ölçek aralığı nadir araç açığını kapatır', 'Scale model fixes rare-car coverage'),
                             d: L(
-                                `Sabit tek pay emsalsiz araçta kapsamayı ${pctFmt(iv.single.no_comparable_pct, 1)} seviyesine düşürürken, araca özel ölçek modeli ${pctFmt(iv.scale.no_comparable_pct, 1)} ile %90 hedefini tutar.`,
-                                `A fixed margin drops to ${pctFmt(iv.single.no_comparable_pct, 1)} coverage on comparable-less cars, whereas the vehicle-adaptive scale model holds ${pctFmt(iv.scale.no_comparable_pct, 1)}.`,
+                                `Sabit tek pay emsalsiz araçta kapsamayı ${pctFmt(iv.single.no_comparable_pct, 1)} düzeyine düşürürken, araca özel ölçek modeli ${pctFmt(iv.scale.no_comparable_pct, 1)} ile %90 hedefini korur.`,
+                                `A fixed margin drops to ${pctFmt(iv.single.no_comparable_pct, 1)} coverage on cars with no comparables, whereas the vehicle-adaptive scale model holds ${pctFmt(iv.scale.no_comparable_pct, 1)}.`,
                             ),
                             rows: [
                                 { l: L('tek pay · emsalsiz', 'single · no comp.'), w: iv.single.no_comparable_pct, c: '#ef4444', v: pctFmt(iv.single.no_comparable_pct, 1) },
@@ -331,8 +331,8 @@ export default function FinalOverview({ initialData }: Props) {
                 </div>
                 <p className={`${S.lede} mb-5`}>
                     {L(
-                        `Gerçek TR plakalı 2. el ilan detay sayfaları, ${ov.n_snapshots} tarama (${ov.date_start} – ${ov.date_end}), ilan başına tek kayıt.`,
-                        `Real TR-registered used-car detail pages across ${ov.n_snapshots} snapshots (${ov.date_start} – ${ov.date_end}), deduplicated to one listing per ad.`,
+                        `Gerçek TR plakalı ikinci el ilan sayfaları, ${ov.n_snapshots} tarama (${ov.date_start} – ${ov.date_end}), ilan başına tek kayıt.`,
+                        `Real TR-registered used-car detail pages across ${ov.n_snapshots} snapshots (${ov.date_start} – ${ov.date_end}), deduplicated to one row per listing.`,
                     )}
                 </p>
 
@@ -340,19 +340,19 @@ export default function FinalOverview({ initialData }: Props) {
                     <div className={`${S.cap} mb-3`}>{L('tarama → tekilleştirme', 'scrape → dedup')}</div>
                     <div className="mb-2 flex items-center gap-3">
                         <div className="flex h-[34px] w-full items-center rounded-[8px] bg-[#c9c6bf] px-3 font-mono text-[12.5px] font-semibold text-white">
-                            {fmtN(ov.n_raw, loc)} {L('ham snapshot', 'raw rows')}
+                            {fmtN(ov.n_raw, loc)} {L('ham satır', 'raw rows')}
                         </div>
                     </div>
-                    <div className="flex items-center gap-3">
-                        <div className="flex h-[34px] items-center rounded-[8px] bg-[#047857] px-3 font-mono text-[12.5px] font-semibold text-white" style={{ width: `${(ov.n_listings / ov.n_raw) * 100}%` }}>
+                    <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-3">
+                        <div className="flex h-[34px] min-w-[130px] items-center rounded-[8px] bg-[#047857] px-3 font-mono text-[12.5px] font-semibold text-white" style={{ width: `${(ov.n_listings / ov.n_raw) * 100}%` }}>
                             {fmtN(ov.n_listings, loc)} {L('ilan', 'listings')}
                         </div>
-                        <span className="shrink-0 font-mono text-[11.5px] text-[#5f5f5a]">{L('ilan numarası başına en son', 'latest per listing ID')}</span>
+                        <span className="shrink-0 font-mono text-[11.5px] text-[#5f5f5a]">{L('ilan numarası başına en güncel kayıt', 'latest record per listing ID')}</span>
                     </div>
                     <p className="mt-3 text-[12.5px] leading-[1.55] text-[#5f5f5a]">
                         {L(
-                            `Aradaki ${fmtN(residue, loc)} satır aynı ilanın sonraki taramalardaki tekrarıdır. Tekilleştirme CV bölünmesinden önce çalıştığı için aynı ilan iki farklı kata sızmaz.`,
-                            `The ${fmtN(residue, loc)} rows between are re-scraped copies of the same ads. Deduplication runs before the 5-fold split so no listing straddles train and validation folds.`,
+                            `Aradaki ${fmtN(residue, loc)} satır aynı ilanın sonraki taramalardaki tekrarıdır. Tekilleştirme 5-fold bölünmeden önce çalıştığı için aynı ilan farklı katlara sızmaz.`,
+                            `The ${fmtN(residue, loc)} excluded rows are repeat scrapes of the same ads. Deduplication runs before the 5-fold split so no listing straddles train and validation folds.`,
                         )}
                     </p>
                 </div>
@@ -376,11 +376,11 @@ export default function FinalOverview({ initialData }: Props) {
                 <div className="mt-4 flex flex-wrap gap-2">
                     {[
                         L('hedef log1p(fiyat)', 'target log1p(price)'),
-                        L('5-fold OOF · sızıntısız', '5-fold OOF · leak-free'),
-                        L('bölünmeden önce dedup', 'dedup before split'),
+                        L('5-fold kat dışı · sızıntısız', '5-fold OOF · leak-free'),
+                        L('bölünmeden önce tekilleştirme', 'dedup before split'),
                         ov.price && `P10–P90 ${fmtM(ov.price.p10)} – ${fmtM(ov.price.p90)}`,
                         L('hedonik + LOFO + SHAP', 'hedonic + LOFO + SHAP'),
-                        L('ölçek aralığı + tek ileri test', 'scale interval + forward test'),
+                        L('ölçek aralığı + ileri test', 'scale interval + forward test'),
                     ].filter(Boolean).map((c: any) => (
                         <span key={c} className="rounded-[8px] border border-[#e4e2dd] bg-[#fdfcf9] px-[10px] py-[6px] font-mono text-[11.5px] text-[#5f5f5a]">{c}</span>
                     ))}
@@ -390,7 +390,7 @@ export default function FinalOverview({ initialData }: Props) {
             {/* ── 05 · stack + deep dives ── */}
             <section className="mt-12 border-t border-[#e9e7e2] pb-2 pt-9">
                 <div className="mb-4 flex items-baseline gap-3">
-                    <span className={S.n}>[05]</span><h2 className={S.h2}>{L('Yığın ve derinlemesine', 'Stack & deep dives')}</h2>
+                    <span className={S.n}>[05]</span><h2 className={S.h2}>{L('Teknoloji yığını ve alt sayfalar', 'Stack & deep dives')}</h2>
                 </div>
                 <div className="flex flex-wrap gap-2">
                     {['FastAPI', 'uvicorn', 'LightGBM', 'CatBoost', 'TreeSHAP', 'TF-IDF+SVD', 'DuckDB', 'boto3 · S3', 'Railway', 'Next.js'].map((s) => (
