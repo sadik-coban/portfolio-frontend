@@ -108,10 +108,12 @@ export default function FinalBiDashboard() {
     // ---- formatting ----
     const loc = lang === 'tr' ? 'tr-TR' : 'en-US';
     const nf = (n: number) => n.toLocaleString(loc);
-    const priceM = (n: number) => `₺${(n / 1e6).toFixed(2)}M`;
-    const priceShort = (n: number) => (n >= 1e6 ? `₺${(n / 1e6).toFixed(2)}M` : `₺${Math.round(n / 1e3)}K`);
+    const dec = (n: number, digits = 1) => n.toLocaleString(loc, { minimumFractionDigits: digits, maximumFractionDigits: digits });
+    const pct = (n: number, digits = 1) => (lang === 'tr' ? `%${dec(n, digits)}` : `${dec(n, digits)}%`);
+    const priceM = (n: number) => `₺${dec(n / 1e6, 2)}M`;
+    const priceShort = (n: number) => (n >= 1e6 ? `₺${dec(n / 1e6, 2)}M` : `₺${nf(Math.round(n / 1e3))}K`);
     // compact count that stays honest for small filtered sets (275 → "275", 1232 → "1.2K", 30042 → "30K")
-    const kAbbr = (n: number) => (n >= 10000 ? `${Math.round(n / 1000)}K` : n >= 1000 ? `${(n / 1000).toFixed(1)}K` : nf(n));
+    const kAbbr = (n: number) => (n >= 10000 ? `${Math.round(n / 1000)}K` : n >= 1000 ? `${dec(n / 1000, 1)}K` : nf(n));
     const kicker = L('Araç Fiyat Analitiği', 'Car Price Analytics');
     const title = L('Piyasa İstihbarat Raporu', 'Market Intelligence Report');
 
@@ -148,13 +150,13 @@ export default function FinalBiDashboard() {
     });
     const gaugeOpt = (val: number) => ({
         animation: false,
-        series: [{ type: 'gauge', radius: '128%', center: ['50%', '82%'], startAngle: 180, endAngle: 0, min: 0, max: 100, progress: { show: true, width: 8, itemStyle: { color: GD } }, axisLine: { lineStyle: { width: 8, color: [[1, '#e7e4de']] } }, axisTick: { show: false }, splitLine: { show: false }, axisLabel: { show: false }, pointer: { show: false }, anchor: { show: false }, detail: { valueAnimation: false, offsetCenter: [0, '-8%'], fontFamily: MONO, fontSize: 15, fontWeight: 600, color: '#1a1a1a', formatter: '{value}%' }, data: [{ value: val }] }],
+        series: [{ type: 'gauge', radius: '128%', center: ['50%', '82%'], startAngle: 180, endAngle: 0, min: 0, max: 100, progress: { show: true, width: 8, itemStyle: { color: GD } }, axisLine: { lineStyle: { width: 8, color: [[1, '#e7e4de']] } }, axisTick: { show: false }, splitLine: { show: false }, axisLabel: { show: false }, pointer: { show: false }, anchor: { show: false }, detail: { valueAnimation: false, offsetCenter: [0, '-8%'], fontFamily: MONO, fontSize: 15, fontWeight: 600, color: '#1a1a1a', formatter: (v: number) => pct(v, 1) }, data: [{ value: val }] }],
     });
     const k = agg.kpi;
     const kpiCards = [
         { label: L('Ortalama Fiyat', 'Average Price'), value: priceM(k.avgPrice), icon: Banknote, sub: L('medyan', 'median') + ' ' + priceM(k.medianPrice), chart: <ReactECharts option={sparkOpt(k.priceSpark, GD, true)} style={{ height: 44 }} opts={eOpts} notMerge />, foot: L('yıla göre ort. fiyat', 'avg price by year') },
-        { label: L('Hasarsız Oran', 'Clean Rate'), value: `${k.cleanPct}%`, icon: ShieldCheck, sub: `${nf(agg.n - k.damagedN)} / ${nf(agg.n)}`, chart: <ReactECharts option={gaugeOpt(k.cleanPct)} style={{ height: 44 }} opts={eOpts} notMerge />, foot: L('ağır hasarsız ilan', 'no-heavy-damage listings') },
-        { label: L('Medyan KM', 'Median Mileage'), value: nf(k.medianKm), icon: Gauge, sub: `${L('ort. yaş', 'avg age')} ${k.avgAge}`, chart: <ReactECharts option={sparkOpt(k.kmSpark, G, false)} style={{ height: 44 }} opts={eOpts} notMerge />, foot: L('yıla göre medyan km', 'median km by year') },
+        { label: L('Hasarsız Oran', 'Clean Rate'), value: pct(k.cleanPct, 1), icon: ShieldCheck, sub: `${nf(agg.n - k.damagedN)} / ${nf(agg.n)}`, chart: <ReactECharts option={gaugeOpt(k.cleanPct)} style={{ height: 44 }} opts={eOpts} notMerge />, foot: L('ağır hasarsız ilan', 'no-heavy-damage listings') },
+        { label: L('Medyan KM', 'Median Mileage'), value: nf(k.medianKm), icon: Gauge, sub: `${L('ort. yaş', 'avg age')} ${dec(k.avgAge, 1)}`, chart: <ReactECharts option={sparkOpt(k.kmSpark, G, false)} style={{ height: 44 }} opts={eOpts} notMerge />, foot: L('yıla göre medyan km', 'median km by year') },
     ];
 
     // ---- chart options ----
@@ -162,7 +164,7 @@ export default function FinalBiDashboard() {
     const comboOpt = { animation: false,
         grid: { left: 40, right: 10, top: 24, bottom: 22 }, tooltip: { ...tip, trigger: 'axis', axisPointer: { type: 'shadow' }, formatter: (ps: any) => { const s = agg.segmentPrice[ps[0].dataIndex]; return `${s.seg} ${L('Segment', 'Segment')}<br/>${L('ort', 'avg')} ${priceM(s.avg)} · ${L('medyan', 'med')} ${priceM(s.median)}<br/>${nf(s.n)} ${L('ilan', 'listings')}`; } },
         xAxis: { type: 'category', data: agg.segmentPrice.map((s) => s.seg), ...axisCommon, splitLine: { show: false } },
-        yAxis: { type: 'value', ...axisCommon, axisLabel: { ...ax, formatter: (v: number) => `${v.toFixed(1)}M` } },
+        yAxis: { type: 'value', ...axisCommon, axisLabel: { ...ax, formatter: (v: number) => `${dec(v, 1)}M` } },
         series: [
             { type: 'bar', barWidth: '52%', itemStyle: { borderRadius: [3, 3, 0, 0] }, data: agg.segmentPrice.map((s) => ({ value: +(s.avg / 1e6).toFixed(2), itemStyle: { color: segColor(s.avg) } })) },
             { type: 'line', smooth: true, symbol: 'circle', symbolSize: 4, data: agg.segmentPrice.map((s) => +(s.avg / 1e6).toFixed(2)), lineStyle: { color: '#1a1a1a', width: 1.5, opacity: 0.5 }, itemStyle: { color: '#1a1a1a' } },
@@ -171,7 +173,7 @@ export default function FinalBiDashboard() {
     const priceYearOpt = { animation: false,
         grid: { left: 44, right: 14, top: 16, bottom: 24 }, tooltip: { ...tip, trigger: 'axis', valueFormatter: (v: number) => priceM(v) },
         xAxis: { type: 'category', boundaryGap: false, data: agg.priceByYear.map((d) => d.year), ...axisCommon },
-        yAxis: { type: 'value', scale: true, ...axisCommon, axisLabel: { ...ax, formatter: (v: number) => `${(v / 1e6).toFixed(1)}M` } },
+        yAxis: { type: 'value', scale: true, ...axisCommon, axisLabel: { ...ax, formatter: (v: number) => `${dec(v / 1e6, 1)}M` } },
         series: [{ type: 'line', smooth: true, symbol: 'circle', symbolSize: 5, data: agg.priceByYear.map((d) => d.price), lineStyle: { color: G, width: 2.5 }, itemStyle: { color: G }, areaStyle: { color: G, opacity: 0.1 } }],
     };
     const volOpt = { animation: false,
@@ -182,16 +184,16 @@ export default function FinalBiDashboard() {
     const fuelOpt = { animation: false,
         grid: { left: 34, right: 8, top: 8, bottom: 20 }, tooltip: { ...tip, trigger: 'axis', axisPointer: { type: 'shadow' } },
         xAxis: { type: 'category', data: agg.fuelYear.years, ...axisCommon }, yAxis: { type: 'value', ...axisCommon, axisLabel: { ...ax, formatter: (v: number) => `${v >= 1000 ? v / 1000 + 'k' : v}` } },
-        series: agg.fuelYear.series.map((s) => ({ name: s.name, type: 'bar', data: s.data, itemStyle: { color: s.color, borderRadius: [2, 2, 0, 0] }, barGap: '12%', barCategoryGap: '34%' })),
+        series: agg.fuelYear.series.map((s) => ({ name: LBL.label(LBL.fuel, s.name, lang), type: 'bar', data: s.data, itemStyle: { color: s.color, borderRadius: [2, 2, 0, 0] }, barGap: '12%', barCategoryGap: '34%' })),
     };
     const donutOpt = { animation: false,
-        tooltip: { ...tip, trigger: 'item', formatter: (p: any) => `${p.name}<br/>${nf(p.value)} · ${p.percent}%` },
+        tooltip: { ...tip, trigger: 'item', formatter: (p: any) => `${p.name}<br/>${nf(p.value)} · ${pct(p.percent, 1)}` },
         legend: { bottom: 0, textStyle: { color: '#86857e', fontFamily: MONO, fontSize: 10 } },
-        series: [{ type: 'pie', radius: ['45%', '70%'], center: ['50%', '44%'], itemStyle: { borderColor: theme.surface, borderWidth: 2 }, label: { show: false }, labelLine: { show: false }, data: agg.fuelDonut.map((d) => ({ name: d.name, value: d.value, itemStyle: { color: d.color } })) }],
+        series: [{ type: 'pie', radius: ['45%', '70%'], center: ['50%', '44%'], itemStyle: { borderColor: theme.surface, borderWidth: 2 }, label: { show: false }, labelLine: { show: false }, data: agg.fuelDonut.map((d) => ({ name: LBL.label(LBL.fuel, d.name, lang), value: d.value, itemStyle: { color: d.color } })) }],
     };
     const brandRangeOpt = { animation: false,
         grid: { left: 62, right: 18, top: 14, bottom: 24 }, tooltip: { ...tip, trigger: 'item', formatter: (p: any) => { const d = agg.brandRange[p.dataIndex]; if (!d) return ''; return `${d.brand}<br/>Max ${priceM(d.max)} · Q3 ${priceM(d.q3)}<br/>Med ${priceM(d.median)}<br/>Q1 ${priceM(d.q1)} · Min ${priceM(d.min)}`; } },
-        xAxis: { type: 'value', ...axisCommon, axisLabel: { ...ax, formatter: (v: number) => `${(v / 1e6).toFixed(1)}M` } },
+        xAxis: { type: 'value', ...axisCommon, axisLabel: { ...ax, formatter: (v: number) => `${dec(v / 1e6, 1)}M` } },
         yAxis: { type: 'category', data: agg.brandRange.map((d) => d.brand), ...axisCommon, splitLine: { show: false } },
         series: [
             { type: 'bar', stack: 'r', itemStyle: { color: 'transparent' }, data: agg.brandRange.map((d) => d.q1), barWidth: 12, silent: true },
@@ -201,7 +203,7 @@ export default function FinalBiDashboard() {
     };
     const dens = agg.density;
     const densOpt = { animation: false,
-        grid: { top: 12, right: 14, bottom: 40, left: 42 }, tooltip: { ...tip, position: 'top', formatter: (p: any) => `${dens.xLabels[p.value[0]]} km · ₺${dens.yLabels[p.value[1]]}<br/>${nf(p.value[2])} ${L('ilan', 'listings')}` },
+        grid: { top: 12, right: 14, bottom: 68, left: 42 }, tooltip: { ...tip, position: 'top', formatter: (p: any) => `${dens.xLabels[p.value[0]]} km · ₺${dens.yLabels[p.value[1]]}<br/>${nf(p.value[2])} ${L('ilan', 'listings')}` },
         xAxis: { type: 'category', data: dens.xLabels, ...axisCommon, splitLine: { show: false }, axisLabel: { ...ax, interval: 3 }, name: 'km', nameTextStyle: { color: '#9a9a92', fontSize: 9 } },
         yAxis: { type: 'category', data: dens.yLabels, ...axisCommon, splitLine: { show: false }, name: '₺', nameTextStyle: { color: '#9a9a92', fontSize: 9 } },
         visualMap: { min: 0, max: Math.max(1, dens.max), calculable: true, orient: 'horizontal', left: 'center', bottom: 4, itemWidth: 10, itemHeight: 80, textStyle: { color: '#86857e', fontSize: 9, fontFamily: MONO }, inRange: { color: GREEN_RAMP } },
@@ -211,7 +213,7 @@ export default function FinalBiDashboard() {
         grid: { top: 14, right: 16, bottom: 34, left: 48 }, tooltip: { ...tip, trigger: 'item', formatter: (p: any) => `${p.seriesName}<br/>${(p.value[0] / 1000).toFixed(0)}k km · ${priceM(p.value[1])}` },
         legend: { top: 0, right: 0, textStyle: { color: '#86857e', fontFamily: MONO, fontSize: 10 } },
         xAxis: { type: 'value', name: 'km', ...axisCommon, axisLabel: { ...ax, formatter: (v: number) => `${(v / 1000).toFixed(0)}k` } },
-        yAxis: { type: 'value', ...axisCommon, axisLabel: { ...ax, formatter: (v: number) => `${(v / 1e6).toFixed(1)}M` } },
+        yAxis: { type: 'value', ...axisCommon, axisLabel: { ...ax, formatter: (v: number) => `${dec(v / 1e6, 1)}M` } },
         series: agg.scatter.map((s) => ({ name: s.brand, type: 'scatter', symbolSize: 5, itemStyle: { color: s.color, opacity: 0.5 }, data: s.points })),
     };
 
@@ -228,22 +230,22 @@ export default function FinalBiDashboard() {
         grid: { left: 44, right: 12, top: 14, bottom: 48 },
         tooltip: { ...tip, trigger: 'item', formatter: (p: any) => { const b = bodyRows[p.dataIndex]; if (!b) return ''; return `${LBL.label(LBL.bodyType, b.body, lang)}<br/>${L('medyan', 'med')} ${priceM(b.median)}<br/>Q1 ${priceM(b.q1)} · Q3 ${priceM(b.q3)}<br/>${nf(b.n)} ${L('ilan', 'listings')}`; } },
         xAxis: { type: 'category', data: bodyRows.map((b) => LBL.label(LBL.bodyType, b.body, lang)), ...axisCommon, splitLine: { show: false }, axisLabel: { ...ax, rotate: 30 } },
-        yAxis: { type: 'value', ...axisCommon, axisLabel: { ...ax, formatter: (v: number) => `${(v / 1e6).toFixed(1)}M` } },
+        yAxis: { type: 'value', ...axisCommon, axisLabel: { ...ax, formatter: (v: number) => `${dec(v / 1e6, 1)}M` } },
         series: [{ type: 'boxplot', data: bodyRows.map((b) => [b.min, b.q1, b.median, b.q3, b.max]), itemStyle: { color: '#eef0ee', borderColor: GD, borderWidth: 1.5 } }],
     };
     const dmgImpactOpt = { animation: false,
-        grid: { left: 44, right: 12, top: 22, bottom: 24 },
+        grid: { left: 44, right: 12, top: 26, bottom: 24 },
         tooltip: { ...tip, trigger: 'axis', axisPointer: { type: 'shadow' }, valueFormatter: (v: number) => priceM(v) },
         xAxis: { type: 'category', data: [L('Temiz', 'Clean'), L('Ağır hasarlı', 'Heavy dmg')], ...axisCommon },
-        yAxis: { type: 'value', ...axisCommon, axisLabel: { ...ax, formatter: (v: number) => `${(v / 1e6).toFixed(1)}M` } },
-        series: [{ type: 'bar', barWidth: '46%', itemStyle: { borderRadius: [4, 4, 0, 0] }, label: { show: true, position: 'top', formatter: (p: any) => priceM(p.value), color: '#86857e', fontFamily: MONO, fontSize: 10 }, data: [{ value: agg.damageImpact.clean, itemStyle: { color: G } }, { value: agg.damageImpact.damaged, itemStyle: { color: '#ef4444' } }] }],
+        yAxis: { type: 'value', max: (v: { max: number }) => Math.ceil((v.max * 1.18) / 3e5) * 3e5, ...axisCommon, axisLabel: { ...ax, formatter: (v: number) => `${dec(v / 1e6, 1)}M` } },
+        series: [{ type: 'bar', barWidth: '46%', itemStyle: { borderRadius: [4, 4, 0, 0] }, label: { show: true, position: 'top', distance: 6, backgroundColor: theme.surface, padding: [2, 5], borderRadius: 3, formatter: (p: any) => priceM(p.value), color: '#86857e', fontFamily: MONO, fontSize: 10 }, data: [{ value: agg.damageImpact.clean, itemStyle: { color: G } }, { value: agg.damageImpact.damaged, itemStyle: { color: '#ef4444' } }] }],
     };
     const dmgSegOpt = { animation: false,
-        grid: { left: 34, right: 14, top: 20, bottom: 24 },
-        tooltip: { ...tip, trigger: 'axis', axisPointer: { type: 'shadow' }, formatter: (ps: any) => { const d = agg.damageBySeg[ps[0].dataIndex]; return `${d.seg} ${L('Segment', 'Segment')}<br/>%${d.pct} ${L('ağır hasarlı', 'heavy-damaged')}<br/>${nf(d.damaged)} / ${nf(d.n)}`; } },
+        grid: { left: 34, right: 14, top: 22, bottom: 24 },
+        tooltip: { ...tip, trigger: 'axis', axisPointer: { type: 'shadow' }, formatter: (ps: any) => { const d = agg.damageBySeg[ps[0].dataIndex]; return `${d.seg} ${L('Segment', 'Segment')}<br/>${pct(d.pct, 1)} ${L('ağır hasarlı', 'heavy-damaged')}<br/>${nf(d.damaged)} / ${nf(d.n)}`; } },
         xAxis: { type: 'category', data: agg.damageBySeg.map((d) => d.seg), ...axisCommon, splitLine: { show: false } },
-        yAxis: { type: 'value', ...axisCommon, axisLabel: { ...ax, formatter: (v: number) => `%${v}` } },
-        series: [{ type: 'bar', barWidth: '52%', itemStyle: { color: '#e08a1e', borderRadius: [3, 3, 0, 0] }, label: { show: true, position: 'top', formatter: (p: any) => `%${p.value}`, color: '#86857e', fontFamily: MONO, fontSize: 10 }, data: agg.damageBySeg.map((d) => d.pct) }],
+        yAxis: { type: 'value', ...axisCommon, axisLabel: { ...ax, formatter: (v: number) => pct(v, 0) } },
+        series: [{ type: 'bar', barWidth: '52%', itemStyle: { color: '#e08a1e', borderRadius: [3, 3, 0, 0] }, label: { show: true, position: 'top', formatter: (p: any) => pct(p.value, 1), color: '#86857e', fontFamily: MONO, fontSize: 10 }, data: agg.damageBySeg.map((d) => d.pct) }],
     };
 
     // ---- Turkey map ----
@@ -339,7 +341,7 @@ export default function FinalBiDashboard() {
                     </select>
                     <select className={selCls} value={filters.series} onChange={(e) => set({ series: +e.target.value })}>
                         <option value={-1}>{L('Tüm seriler', 'All series')}</option>
-                        {seriesOptions.map((s) => <option key={s.i} value={s.i}>{s.name}{filters.brand < 0 ? ` · ${meta.brands[s.b]}` : ''}</option>)}
+                        {seriesOptions.map((s) => <option key={s.i} value={s.i}>{LBL.seriesName(s.name, lang)}{filters.brand < 0 ? ` · ${meta.brands[s.b]}` : ''}</option>)}
                     </select>
                     <select className={selCls} value={filters.fuel} onChange={(e) => set({ fuel: +e.target.value })}>
                         <option value={-1}>{L('Tüm yakıtlar', 'All fuels')}</option>
@@ -421,7 +423,7 @@ export default function FinalBiDashboard() {
                         </Card>
                     ))}
                     <Card span="col-span-2 md:col-span-12 xl:col-span-3" cls="flex items-center justify-between gap-3 !bg-[#047857] px-[18px] py-[14px]">
-                        {[[priceM(k.medianPrice), L('Medyan Fiyat', 'Median Price')], [`${k.avgAge}`, L('Ort. Yaş', 'Avg Age')], [kAbbr(agg.n), L('İlan', 'Listings')]].map(([v, l], i) => (
+                        {[[priceM(k.medianPrice), L('Medyan Fiyat', 'Median Price')], [dec(k.avgAge, 1), L('Ort. Yaş', 'Avg Age')], [kAbbr(agg.n), L('İlan', 'Listings')]].map(([v, l], i) => (
                             <div key={l} className={i === 0 ? 'text-left' : i === 2 ? 'text-right' : 'text-center'}>
                                 <div className="text-[19px] font-bold tracking-[-0.035em] text-[#f7f6f3]">{v}</div>
                                 <div className="mt-[3px] font-mono text-[9px] uppercase tracking-[0.05em] text-[#a7e8cf]">{l}</div>
@@ -460,7 +462,7 @@ export default function FinalBiDashboard() {
                                 </div>
                                 {agg.matrix.rows.map((r, i) => (
                                     <div key={r.series + r.brand} className="grid border-b border-[#f0eee9]" style={{ gridTemplateColumns: `132px repeat(${agg.matrix.buckets.length},1fr) 66px`, background: i % 2 === 0 ? '#fdfcf9' : '#f7f6f3' }}>
-                                        <span className="truncate px-3 py-[7px] text-[12px] font-medium text-[#1a1a1a]">{r.series}<span className="ml-1 text-[10px] text-[#9a9a92]">{r.brand}</span></span>
+                                        <span className="truncate px-3 py-[7px] text-[12px] font-medium text-[#1a1a1a]">{LBL.seriesName(r.series, lang)}<span className="ml-1 text-[10px] text-[#9a9a92]">{r.brand}</span></span>
                                         {r.cells.map((c, ci) => <span key={ci} className="px-1 py-[7px] text-right font-mono text-[11.5px] tabular-nums text-[#5f5f5a]">{nf(c)}</span>)}
                                         <span className="px-2 py-[7px] text-right font-mono text-[11.5px] font-semibold tabular-nums text-[#1a1a1a]">{nf(r.total)}</span>
                                     </div>
@@ -477,7 +479,7 @@ export default function FinalBiDashboard() {
                     {show('brands') && vis.fuelYear && (
                         <Card span="col-span-2 md:col-span-6" cls="px-[18px] pb-3 pt-4">
                             <CTitle t={L('Yakıt × Yıl', 'Fuel × Year')} />
-                            <div className="mt-2 flex flex-wrap gap-3">{agg.fuelYear.series.map((f) => <div key={f.name} className="flex items-center gap-1.5"><span className="h-[9px] w-[9px] rounded-[2px]" style={{ background: f.color }} /><span className="font-mono text-[10px] text-[#5f5f5a]">{f.name}</span></div>)}</div>
+                            <div className="mt-2 flex flex-wrap gap-3">{agg.fuelYear.series.map((f) => <div key={f.name} className="flex items-center gap-1.5"><span className="h-[9px] w-[9px] rounded-[2px]" style={{ background: f.color }} /><span className="font-mono text-[10px] text-[#5f5f5a]">{LBL.label(LBL.fuel, f.name, lang)}</span></div>)}</div>
                             <div className="mt-1.5 h-[150px] w-full"><ReactECharts option={fuelOpt} style={{ height: '100%', width: '100%' }} opts={eOpts} notMerge /></div>
                         </Card>
                     )}
@@ -562,7 +564,7 @@ export default function FinalBiDashboard() {
                                         <span className="truncate px-2 py-[6.5px] text-[11.5px] text-[#5f5f5a]">{r.model}</span>
                                         <span className="px-2 py-[6.5px] font-mono text-[11px] text-[#5f5f5a]">{r.year > 0 ? r.year : '—'}</span>
                                         <span className="px-2 py-[6.5px] text-right font-mono text-[11px] tabular-nums text-[#5f5f5a]">{r.km >= 0 ? nf(r.km) : '—'}</span>
-                                        <span className="px-2 py-[6.5px] text-[11px] text-[#5f5f5a]">{r.fuel}</span>
+                                        <span className="px-2 py-[6.5px] text-[11px] text-[#5f5f5a]">{LBL.label(LBL.fuel, r.fuel, lang)}</span>
                                         <span className="truncate px-2 py-[6.5px] text-[11px] text-[#5f5f5a]">{r.city}</span>
                                         <span className="px-2 py-[6.5px] text-center"><span className="inline-block rounded-[20px] px-[7px] py-[2px] font-mono text-[9.5px] font-semibold" style={{ color: r.damaged ? '#b91c1c' : '#047857', background: r.damaged ? '#fdecec' : '#e7f3ec' }}>{r.damaged ? L('Hasarlı', 'Damaged') : L('Temiz', 'Clean')}</span></span>
                                         <span className="px-2 py-[6.5px] text-right font-mono text-[11.5px] font-semibold tabular-nums text-[#1a1a1a]">{priceM(r.price)}</span>
@@ -615,8 +617,8 @@ export default function FinalBiDashboard() {
                                 {/* damage stats */}
                                 <div className="flex flex-col gap-3">
                                     {[
-                                        [`${(100 * agg.kpi.damagedN / agg.n).toFixed(1)}%`, L('ağır hasarlı ilan', 'heavy-damaged listings'), `${nf(agg.kpi.damagedN)} / ${nf(agg.n)}`],
-                                        ...(!hasAppliedFilter ? [[priceShort(meta.tramer_avg), L('ort. tramer (genel)', 'avg tramer (overall)'), `${nf(meta.tramer_n)} ${L('ilan', 'listings')}`]] : []),
+                                        [pct(100 * agg.kpi.damagedN / agg.n, 1), L('ağır hasarlı ilan', 'heavy-damaged listings'), `${nf(agg.kpi.damagedN)} / ${nf(agg.n)}`],
+                                        ...(!hasAppliedFilter ? [[priceShort(meta.tramer_avg), L('ort. tramer (genel)', 'avg insurance claim (overall)'), `${nf(meta.tramer_n)} ${L('ilan', 'listings')}`]] : []),
                                     ].map(([v, l, s]) => (
                                         <div key={l} className="rounded-[10px] border border-[#ece9e3] bg-[#fdfcf9] p-3.5">
                                             <div className="text-[22px] font-bold tracking-[-0.03em] text-[#1a1a1a]">{v}</div>

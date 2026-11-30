@@ -391,3 +391,9 @@ export function severityDef(lang: Lang): string {
         ? 'ağır = pert/ağır-hasar VEYA 3+ değişen panel · orta = 1-2 değişen ya da 3+ boya · hafif = ≤2 boya & 0 değişen'
         : 'heavy = write-off/heavy-damage record OR 3+ replaced panels · moderate = 1–2 replaced or 3+ painted · light = ≤2 painted & 0 replaced';
 }
+
+/** Display-translate Turkish BMW series suffixes ("3 Serisi" → "3 Series") while leaving wire tokens intact. */
+export function seriesName(name: string, lang: Lang): string {
+    if (lang === 'tr' || !name) return name;
+    return name.replace(/\bSerisi\b/g, 'Series');
+}

@@ -16,7 +16,7 @@ import { useLang } from '../i18n';
 // form holds, and buildPayload() turns them back into that same body.
 import EXAMPLES from './examples.json';
 
-const FIELD = "w-full h-12 bg-[#f7f6f3] border-[#d8d6d0] rounded-[10px] px-4 text-base text-[#1a1a1a] focus:border-[#047857]";
+const FIELD = "w-full h-12 bg-[#f7f6f3] border-[#d8d6d0] rounded-[10px] px-2.5 gap-1.5 text-[13.5px] text-[#1a1a1a] focus:border-[#047857]";
 const CURRENT_YEAR = 2026;
 
 // Training vocabularies (the model's cat_maps use these exact Turkish values).
@@ -92,6 +92,8 @@ export default function FinalPredict() {
     const { t, lang } = useLang();
     const L = (tr: string, en: string) => (lang === 'tr' ? tr : en);
     const loc = lang === 'tr' ? 'tr-TR' : 'en-US';
+    const dec = (n: number, digits = 1) => n.toLocaleString(loc, { minimumFractionDigits: digits, maximumFractionDigits: digits });
+    const pct = (n: number, digits = 1) => (lang === 'tr' ? `%${dec(n, digits)}` : `${dec(n, digits)}%`);
     const [loading, setLoading] = useState(false);
     // /api/predict response (backend: LightGBM · TF-IDF+SVD). price_range uses the vehicle-adaptive
     // 90% scale conformal interval (CONFORMAL_K · s), falling back to fixed CONFORMAL_Q on legacy bundles.
@@ -214,7 +216,7 @@ export default function FinalPredict() {
                             >
                                 {/* not CSS-uppercased: these are Turkish trim names on a page that is lang="en" in
                                     English, which would turn "Serisi" into "SERISI" */}
-                                <span className="font-mono text-[11px] text-[#86857e]">{ex.input.series} · {L('segment', 'segment')} {ex.input.segment}</span>
+                                <span className="font-mono text-[11px] text-[#86857e]">{LBL.seriesName(ex.input.series, lang)} · {L('segment', 'segment')} {ex.input.segment}</span>
                                 <span className="mt-1 text-[14px] font-semibold leading-snug text-[#1a1a1a]">{ex.title}</span>
                                 <span className="mt-1 font-mono text-[11px] text-[#5f5f5a]">{L(ex.subtitle.tr, ex.subtitle.en)}</span>
                                 <span className="mb-3 mt-2 line-clamp-2 text-[12px] leading-[1.45] text-[#86857e]">{L(ex.why.tr, ex.why.en)}</span>
@@ -246,7 +248,7 @@ export default function FinalPredict() {
                             <Field label={t('pr.series')}>
                                 <Select value={form.series} onValueChange={(v) => set({ series: v })} disabled={!seriesOptions.length}>
                                     <SelectTrigger className={FIELD}><SelectValue placeholder={t('pr.select')} /></SelectTrigger>
-                                    <SelectContent>{seriesOptions.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent>
+                                    <SelectContent>{seriesOptions.map((s) => <SelectItem key={s} value={s}>{LBL.seriesName(s, lang)}</SelectItem>)}</SelectContent>
                                 </Select>
                             </Field>
                             <Field label={t('pr.model')}>
@@ -258,7 +260,7 @@ export default function FinalPredict() {
                         </div>
 
                         <Section title={t('pr.s2')} icon={Zap} />
-                        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-5 mb-8">
+                        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5 mb-8">
                             <Field label={t('pr.fuel')}><Opt value={form.kb_fuel} onChange={(v) => set({ kb_fuel: v })} options={FUEL} /></Field>
                             <Field label={t('pr.transmission')}><Opt value={form.kb_transmission} onChange={(v) => set({ kb_transmission: v })} options={TRANS} /></Field>
                             <Field label={t('pr.body')}><Opt value={form.kb_body_type} onChange={(v) => set({ kb_body_type: v })} options={BODY} /></Field>
@@ -353,7 +355,7 @@ export default function FinalPredict() {
                                             {/* guarded: during a deploy this page can briefly meet the old backend, whose price_range has no percent fields */}
                                             {result.price_range?.lower_percent != null && result.price_range.upper_percent != null && (() => {
                                                 const r = result.price_range;
-                                                const lo = Math.abs(r.lower_percent).toFixed(1), hi = r.upper_percent.toFixed(1);
+                                                const lo = dec(Math.abs(r.lower_percent), 1), hi = dec(r.upper_percent, 1);
                                                 const adaptive = result.confidence?.interval_kind === 'scale';
                                                 return (
                                                     <div className="font-mono text-[11px] text-[#5f5f5a] mt-0.5">
@@ -398,7 +400,7 @@ export default function FinalPredict() {
                                                     <span className="text-[#86857e]">{L('Tahmin farkı', 'Prediction off by')}</span>
                                                     {/* green when the listing price sits inside the quoted interval */}
                                                     <span className={cn('font-semibold tabular-nums', result.price_range && activeEx.reference.listing_price >= result.price_range.min && activeEx.reference.listing_price <= result.price_range.max ? 'text-[#047857]' : 'text-[#b45309]')}>
-                                                        {exDiff >= 0 ? '+' : ''}{exDiff.toFixed(1)}%
+                                                        {exDiff >= 0 ? '+' : '−'}{pct(Math.abs(exDiff), 1)}
                                                     </span>
                                                 </div>
                                                 <p className="mt-2 text-[11px] leading-snug text-[#86857e]">
