@@ -66,7 +66,7 @@ export default function FinalMrfei() {
                 {/* header */}
                 <header className="max-w-3xl">
                     <div className="mb-3 flex items-center gap-3">
-                        <span className="font-mono text-[11px] font-medium uppercase tracking-[0.15em] text-[#86857e]">{MRFEI_META.domain}</span>
+                        <span lang="en" className="font-mono text-[11px] font-medium uppercase tracking-[0.15em] text-[#86857e]">{MRFEI_META.domain}</span>
                         <span className="inline-flex items-center gap-1.5 rounded-full bg-[#86857e]/12 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-[#5f5f5a]">
                             <span className="h-[5px] w-[5px] rounded-[1px] bg-[#86857e]" /> {t('home.case')}
                         </span>

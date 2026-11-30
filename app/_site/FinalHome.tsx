@@ -104,7 +104,7 @@ export default function FinalHome({
 
     const intro = lang === 'tr' ? (
         <>
-            Marmara Üniversitesi İstatistik bölümü 4. sınıf öğrencisiyim. İstatistiksel modelleme ve tablo verisiyle makine öğrenmesi üzerine çalışıyor;{' '}
+            Marmara Üniversitesi İstatistik Bölümü 4. sınıf öğrencisiyim. İstatistiksel modelleme ve tablo verisiyle makine öğrenmesi üzerine çalışıyor;{' '}
             <a href="https://cran.r-project.org/package=MFF" target="_blank" rel="noopener noreferrer" className={introLinkCls}>R paketleri</a>,{' '}
             <Link href={localize('/projects/car-price/predict', lang)} className={introLinkCls}>canlı API servisleri</Link>{' '}
             ve{' '}
@@ -196,12 +196,6 @@ export default function FinalHome({
                         >
                             {L('Çalışmaları gör ↓', 'Selected work ↓')}
                         </a>
-                        <Link
-                            href={localize('/projects/car-price/predict', lang)}
-                            className="inline-flex h-10 items-center rounded-[8px] border border-[#d4d1c9] bg-[#fdfcf9]/90 px-5 text-[13.5px] font-semibold text-[#047857] transition-colors hover:border-[#047857]"
-                        >
-                            {L('Canlı fiyat modeli →', 'Live price model →')}
-                        </Link>
                     </div>
                 </div>
 
@@ -411,14 +405,14 @@ export default function FinalHome({
                         <div className="space-y-4 text-[14.5px] leading-[1.7] text-[#454540]">
                             <p>
                                 {L(
-                                    'Marmara Üniversitesi İstatistik 4. sınıf öğrencisiyim. Zamanımı istatistiksel modelleme, tablosal makine öğrenmesi ve çıktıları doğrulanabilir çalışan yazılımlar geliştirme arasında geçiriyorum.',
-                                    'I am a senior Statistics undergraduate at Marmara University. I spend my time bridging statistical modelling, tabular machine learning, and working software with verifiable outputs.'
+                                    'Bir işi yalnızca model kurup bırakmak yerine, verinin hazırlanmasından değerlendirmesine ve pratikte gerçekten işe yarayacak hâle gelmesine kadar bütün olarak ele almayı seviyorum.',
+                                    'Rather than stopping at a standalone model, I like seeing a problem through from raw data and evaluation to something that actually works in practice.'
                                 )}
                             </p>
                             <p>
                                 {L(
-                                    "Açık kaynaklı CRAN paketi MFF'in geliştiricilerinden biriyim ve DSC Marmara'da Proje Koordinatörü olarak görev alıyorum. Veri bilimi, makine öğrenmesi mühendisliği stajları, yeni mezun rolleri ve araştırma işbirlikleri için iletişime geçebilirsiniz.",
-                                    'I contribute to the CRAN package MFF and serve as Project Coordinator at DSC Marmara. Open to data science and ML engineering internships, new-grad roles, and research collaborations.'
+                                    'Ağırlıklı olarak Python, R ve SQL ile çalışıyorum. Veri bilimi ve makine öğrenmesi rolleri, staj fırsatları ya da araştırma iş birlikleri için her zaman yazabilirsiniz.',
+                                    'I work primarily with Python, R, and SQL. Feel free to reach out about data science or ML roles, internships, or research collaborations.'
                                 )}
                             </p>
                         </div>
@@ -458,7 +452,7 @@ export default function FinalHome({
                                 </dd>
                             </div>
                             <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-3">
-                                <dt className="font-mono text-[11.5px] uppercase tracking-[0.06em] text-[#86857e]">
+                                <dt lang="en" className="font-mono text-[11.5px] uppercase tracking-[0.06em] text-[#86857e]">
                                     GitHub
                                 </dt>
                                 <dd className="text-right">
@@ -468,7 +462,7 @@ export default function FinalHome({
                                 </dd>
                             </div>
                             <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-3">
-                                <dt className="font-mono text-[11.5px] uppercase tracking-[0.06em] text-[#86857e]">
+                                <dt lang="en" className="font-mono text-[11.5px] uppercase tracking-[0.06em] text-[#86857e]">
                                     LinkedIn
                                 </dt>
                                 <dd className="text-right">
@@ -481,14 +475,15 @@ export default function FinalHome({
                     </div>
                 </section>
 
-                <footer className="flex flex-col gap-2 py-7 font-mono text-[11.5px] text-[#86857e] sm:flex-row sm:items-center sm:justify-between">
-                    <span>© {new Date().getFullYear()} {site.brand} · {L('İstanbul', 'Istanbul')}</span>
-                    <div className="flex flex-wrap items-center gap-5">
-                        <a href="#about" className="hover:text-[#1a1a1a]">{L('Hakkımda', 'About')}</a>
-                        <a href={site.social.github} target="_blank" rel="noopener noreferrer" className="hover:text-[#1a1a1a]">GitHub</a>
-                        <a href={site.social.linkedin} target="_blank" rel="noopener noreferrer" className="hover:text-[#1a1a1a]">LinkedIn</a>
-                        <a href={`mailto:${site.social.email}`} className="hover:text-[#1a1a1a]">{site.social.email}</a>
+                <footer className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-3.5 py-8 font-mono text-[11.5px] text-[#86857e] sm:flex sm:items-center sm:justify-between">
+                    <span className="order-2 sm:order-1">© {new Date().getFullYear()} {site.brand}</span>
+                    <div className="order-1 col-span-2 flex items-center justify-between border-b border-[#e5e2dc] pb-3.5 sm:order-2 sm:col-span-1 sm:gap-5 sm:border-0 sm:pb-0">
+                        <a href="#about" className="hover:text-[#1a1a1a] transition-colors">{L('Hakkımda', 'About')}</a>
+                        <a href={site.social.github} target="_blank" rel="noopener noreferrer" className="hover:text-[#1a1a1a] transition-colors">GitHub</a>
+                        <a href={site.social.linkedin} target="_blank" rel="noopener noreferrer" className="hover:text-[#1a1a1a] transition-colors">LinkedIn</a>
+                        <a href={`mailto:${site.social.email}`} className="hidden hover:text-[#1a1a1a] transition-colors sm:inline">{site.social.email}</a>
                     </div>
+                    <a href={`mailto:${site.social.email}`} className="order-3 text-right text-[#5f5f5a] hover:text-[#1a1a1a] transition-colors sm:hidden">{site.social.email}</a>
                 </footer>
             </main>
         </div>
