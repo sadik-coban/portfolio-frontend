@@ -25,14 +25,14 @@ export default async function Image({ params }: { params: Promise<{ lang: string
                 }}
             >
                 <svg
-                    width="520"
-                    height="360"
+                    width="500"
+                    height="350"
                     viewBox="0 0 520 360"
                     style={{
                         position: 'absolute',
-                        right: '48px',
+                        right: '56px',
                         top: '135px',
-                        opacity: 0.28,
+                        opacity: 0.30,
                     }}
                 >
                     <line x1="20" y1="300" x2="500" y2="300" stroke="#86857e" strokeWidth="1.5" />
@@ -55,42 +55,31 @@ export default async function Image({ params }: { params: Promise<{ lang: string
                     style={{
                         display: 'flex',
                         alignItems: 'center',
-                        justifyContent: 'space-between',
                         borderBottom: '1px solid #e5e2dc',
                         paddingBottom: '20px',
-                        fontSize: '20px',
-                        color: '#5f5f5a',
-                        letterSpacing: '0.04em',
+                        fontSize: '28px',
+                        fontWeight: 700,
+                        letterSpacing: '-0.03em',
+                        color: '#1a1a1a',
                     }}
                 >
-                    <span>sadikcoban.com</span>
-                    <span style={{ color: '#047857' }}>
-                        {tr ? 'TR / EN' : 'EN / TR'}
-                    </span>
+                    <span>sc</span>
+                    <span style={{ color: '#047857' }}>.</span>
                 </div>
 
                 <div
                     style={{
                         display: 'flex',
                         flexDirection: 'column',
-                        gap: '16px',
-                        maxWidth: '780px',
+                        gap: '14px',
+                        maxWidth: '640px',
                     }}
                 >
                     <div
                         style={{
-                            fontSize: '22px',
-                            color: '#047857',
-                            letterSpacing: '0.02em',
-                        }}
-                    >
-                        {tr ? 'İstatistik 4. Sınıf · Marmara Üniversitesi' : 'Statistics Senior · Marmara University'}
-                    </div>
-                    <div
-                        style={{
-                            fontSize: '74px',
+                            fontSize: '84px',
                             fontWeight: 700,
-                            letterSpacing: '-0.03em',
+                            letterSpacing: '-0.035em',
                             lineHeight: 1.05,
                             color: '#1a1a1a',
                         }}
@@ -99,15 +88,13 @@ export default async function Image({ params }: { params: Promise<{ lang: string
                     </div>
                     <div
                         style={{
-                            fontSize: '28px',
-                            lineHeight: 1.45,
-                            color: '#454540',
-                            marginTop: '6px',
+                            fontSize: '30px',
+                            fontWeight: 500,
+                            lineHeight: 1.35,
+                            color: '#047857',
                         }}
                     >
-                        {tr
-                            ? 'İstatistiksel modelleme, tablosal makine öğrenmesi ve çıktıları doğrulanabilir yazılımlar.'
-                            : 'Statistical modelling, tabular machine learning, and working software with verifiable outputs.'}
+                        {tr ? 'İstatistik ve Makine Öğrenmesi' : 'Statistics & Machine Learning'}
                     </div>
                 </div>
 
@@ -115,21 +102,14 @@ export default async function Image({ params }: { params: Promise<{ lang: string
                     style={{
                         display: 'flex',
                         alignItems: 'center',
-                        justifyContent: 'space-between',
                         borderTop: '1px solid #e5e2dc',
                         paddingTop: '22px',
                         fontSize: '20px',
-                        color: '#5f5f5a',
+                        color: '#86857e',
+                        letterSpacing: '0.03em',
                     }}
                 >
-                    <span>
-                        {tr
-                            ? 'Araç Fiyat Tahmini  ·  CRAN MFF  ·  DSC Marmara'
-                            : 'Car Price Model  ·  CRAN MFF  ·  DSC Marmara'}
-                    </span>
-                    <span style={{ color: '#86857e' }}>
-                        {tr ? 'İstanbul' : 'Istanbul'}
-                    </span>
+                    <span>sadikcoban.com</span>
                 </div>
             </div>
         ),
