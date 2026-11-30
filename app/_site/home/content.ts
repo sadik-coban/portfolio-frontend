@@ -111,8 +111,8 @@ export const HOME_PROJECTS: HomeProject[] = [
         kind: 'site',
         title: { en: 'DSC Marmara — Club Website & Infrastructure', tr: 'DSC Marmara — Kulüp Sitesi ve Altyapısı' },
         description: {
-            en: 'The website of Data Science Club · Marmara University, a student club of 400+ members, which I built and run as its Core AI Director: a bilingual (EN/TR) Next.js site with team profiles, an MDX blog and a contact form that delivers through the Zoho Mail API. I also run what it stands on — the domain and DNS on Cloudflare, hosting on Vercel, the club’s mail on Zoho, and its search presence (structured data, IndexNow).',
-            tr: 'Marmara Üniversitesi Veri Bilimi Kulübü’nün (400+ üye) sitesi; kulübün Core AI Direktörü olarak kurdum ve yönetiyorum: ekip profilleri, MDX blog ve Zoho Mail API üzerinden gönderen bir iletişim formu olan iki dilli (TR/EN) bir Next.js sitesi. Dayandığı altyapıyı da ben yönetiyorum — Cloudflare’de alan adı ve DNS, Vercel’de barındırma, kulübün Zoho e-postası ve arama görünürlüğü (yapılandırılmış veri, IndexNow).',
+            en: 'The website of Data Science Club · Marmara University, a student club of 400+ members, which I built and run as its Project Coordinator: a bilingual (EN/TR) Next.js site with team profiles, an MDX blog and a contact form that delivers through the Zoho Mail API. I also run what it stands on — the domain and DNS on Cloudflare, hosting on Vercel, the club’s mail on Zoho, and its search presence (structured data, IndexNow).',
+            tr: 'Marmara Üniversitesi Veri Bilimi Kulübü’nün (400+ üye) sitesi; kulübün Proje Koordinatörü olarak kurdum ve yönetiyorum: ekip profilleri, MDX blog ve Zoho Mail API üzerinden gönderen bir iletişim formu olan iki dilli (TR/EN) bir Next.js sitesi. Dayandığı altyapıyı da ben yönetiyorum — Cloudflare’de alan adı ve DNS, Vercel’de barındırma, kulübün Zoho e-postası ve arama görünürlüğü (yapılandırılmış veri, IndexNow).',
         },
         stack: 'Next.js · TypeScript · Vercel · Cloudflare',
         cover: 'logo',

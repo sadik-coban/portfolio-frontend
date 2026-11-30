@@ -24,5 +24,9 @@ export default async function Page() {
     const metrics = lgb && d?.overview?.n_listings
         ? { listings: d.overview.n_listings, r2: lgb.r2, mape: lgb.mape, mae: lgb.mae }
         : null;
-    return <FinalHome recentPosts={recentPosts} curve={curve} metrics={metrics} />;
+    const ovb = d?.model?.overall_vs_baseline;
+    const baseline = ovb?.baseline_mae && ovb?.improvement_pct != null
+        ? { baselineMae: ovb.baseline_mae, improvementPct: ovb.improvement_pct }
+        : null;
+    return <FinalHome recentPosts={recentPosts} curve={curve} metrics={metrics} baseline={baseline} />;
 }
