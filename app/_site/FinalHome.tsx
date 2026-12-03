@@ -4,6 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { GithubIcon, LinkedinIcon } from '@/components/ui/social-icons';
 import { useLang, LangSwitch, localize } from './i18n';
+import { jumpToSection } from './jump';
 import { Monogram } from './Monogram';
 import { site } from './site-config';
 import { StatisticalBackdrop } from './home/StatisticalBackdrop';
@@ -165,8 +166,8 @@ export default function FinalHome({
                 <header className="relative z-10 mx-auto flex w-full max-w-[1040px] items-center justify-between px-6 py-5">
                     <Monogram />
                     <nav className="flex items-center gap-5 text-[13.5px] font-medium text-[#5f5f5a]">
-                        <a href="#work" className="hover:text-[#1a1a1a] transition-colors">{L('Çalışmalar', 'Work')}</a>
-                        <a href="#about" className="hover:text-[#1a1a1a] transition-colors">{L('Hakkımda', 'About')}</a>
+                        <a href="#work" onClick={(e) => jumpToSection(e, 'work')} className="hover:text-[#1a1a1a] transition-colors">{L('Çalışmalar', 'Work')}</a>
+                        <a href="#about" onClick={(e) => jumpToSection(e, 'about')} className="hover:text-[#1a1a1a] transition-colors">{L('Hakkımda', 'About')}</a>
                         <a href={site.social.github} target="_blank" rel="noopener noreferrer" className="hidden sm:inline hover:text-[#1a1a1a] transition-colors">GitHub ↗</a>
                         <a href={site.social.linkedin} target="_blank" rel="noopener noreferrer" className="hidden sm:inline hover:text-[#1a1a1a] transition-colors">LinkedIn ↗</a>
                         <LangSwitch />
@@ -184,6 +185,7 @@ export default function FinalHome({
                     <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
                         <a
                             href="#work"
+                            onClick={(e) => jumpToSection(e, 'work')}
                             className="inline-flex h-10 items-center rounded-[8px] bg-[#1a1a1a] px-5 text-[13.5px] font-semibold text-[#f7f6f3] transition-opacity hover:opacity-90"
                         >
                             {L('Çalışmaları gör ↓', 'Selected work ↓')}
@@ -205,6 +207,7 @@ export default function FinalHome({
                 <div className="relative z-10 pb-6 text-center">
                     <a
                         href="#work"
+                        onClick={(e) => jumpToSection(e, 'work')}
                         aria-label={L('Çalışmalara kaydır', 'Scroll to work')}
                         className="inline-flex h-8 w-8 items-center justify-center rounded-full text-[15px] text-[#86857e] transition-colors hover:bg-[#eceae3] hover:text-[#1a1a1a]"
                     >
@@ -477,7 +480,7 @@ export default function FinalHome({
                 <footer className="grid grid-cols-[1fr_auto] items-center gap-x-4 gap-y-3.5 py-8 font-mono text-[11.5px] text-[#86857e] sm:flex sm:items-center sm:justify-between">
                     <span className="order-2 sm:order-1">© {new Date().getFullYear()} {site.brand}</span>
                     <div className="order-1 col-span-2 flex items-center justify-between border-b border-[#e5e2dc] pb-3.5 sm:order-2 sm:col-span-1 sm:gap-5 sm:border-0 sm:pb-0">
-                        <a href="#about" className="hover:text-[#1a1a1a] transition-colors">{L('Hakkımda', 'About')}</a>
+                        <a href="#about" onClick={(e) => jumpToSection(e, 'about')} className="hover:text-[#1a1a1a] transition-colors">{L('Hakkımda', 'About')}</a>
                         <a href={site.social.github} target="_blank" rel="noopener noreferrer" className="hover:text-[#1a1a1a] transition-colors">GitHub</a>
                         <a href={site.social.linkedin} target="_blank" rel="noopener noreferrer" className="hover:text-[#1a1a1a] transition-colors">LinkedIn</a>
                         <a href={`mailto:${site.social.email}`} className="hidden hover:text-[#1a1a1a] transition-colors sm:inline">{site.social.email}</a>
