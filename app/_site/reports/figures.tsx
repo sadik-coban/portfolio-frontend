@@ -95,12 +95,14 @@ export function buildReportFigures(d: any, lang: Lang): Record<string, Fig> {
                     x: cats, y: [ovb.baseline_mae / 1000, smb.baseline_mae / 1000],
                     marker: { color: muted },
                     text: [fmtK(ovb.baseline_mae), fmtK(smb.baseline_mae)], textposition: 'outside', cliponaxis: false,
+                    hovertemplate: '%{x}: %{text}<extra></extra>',
                 },
                 {
                     type: 'bar', name: L('Tahmin modeli (LightGBM)', 'Prediction model (LightGBM)'),
                     x: cats, y: [ovb.model_mae / 1000, smb.model_mae / 1000],
                     marker: { color: green },
                     text: [fmtK(ovb.model_mae), fmtK(smb.model_mae)], textposition: 'outside', cliponaxis: false,
+                    hovertemplate: '%{x}: %{text}<extra></extra>',
                 },
             ],
             base({
@@ -163,6 +165,8 @@ export function buildReportFigures(d: any, lang: Lang): Record<string, Fig> {
                     type: 'bar', name: L('Medyan hata (%)', 'Median error (%)'), x: xQ, y: qs.map((r) => r.median_abs_pct),
                     marker: { color: green }, text: qs.map((r) => pct(r.median_abs_pct, 1)),
                     textposition: 'inside', insidetextanchor: 'end', textfont: { color: '#ffffff', size: 10 },
+                    customdata: qs.map((r) => pct(r.median_abs_pct, 1)),
+                    hovertemplate: '%{x}: %{customdata}<extra></extra>',
                     yaxis: 'y',
                 },
                 {
@@ -193,8 +197,14 @@ export function buildReportFigures(d: any, lang: Lang): Record<string, Fig> {
         put(
             '04-interval-coverage',
             [
-                { type: 'bar', name: L('Eski tek pay', 'Legacy single margin'), x: cats, y: sVals, marker: { color: muted } },
-                { type: 'bar', name: L('Ölçek modeli', 'Scale model'), x: cats, y: scVals, marker: { color: green } },
+                {
+                    type: 'bar', name: L('Eski tek pay', 'Legacy single margin'), x: cats, y: sVals, marker: { color: muted },
+                    customdata: sVals.map((v) => pct(v, 1)), hovertemplate: '%{x}: %{customdata}<extra></extra>',
+                },
+                {
+                    type: 'bar', name: L('Ölçek modeli', 'Scale model'), x: cats, y: scVals, marker: { color: green },
+                    customdata: scVals.map((v) => pct(v, 1)), hovertemplate: '%{x}: %{customdata}<extra></extra>',
+                },
             ],
             base({
                 barmode: 'group', showlegend: true, legend: { orientation: 'h', y: 1.15, x: 0, font: { size: 10 } },
@@ -225,8 +235,10 @@ export function buildReportFigures(d: any, lang: Lang): Record<string, Fig> {
                 y: order.map((r) => r.label),
                 x: order.map((r) => lad[r.k].r2_out_of_fold),
                 marker: { color: order.map((r) => (r.k === 'model_control' ? green : muted)) },
-                text: order.map((r) => lad[r.k].r2_out_of_fold.toFixed(3)),
+                text: order.map((r) => fmtDec(lad[r.k].r2_out_of_fold, 3)),
                 textposition: 'outside', cliponaxis: false,
+                customdata: order.map((r) => fmtDec(lad[r.k].r2_out_of_fold, 4)),
+                hovertemplate: '%{y}: R² = %{customdata}<extra></extra>',
             }],
             base({
                 margin: { t: 10, r: 44, b: 32, l: 8 },
@@ -248,8 +260,14 @@ export function buildReportFigures(d: any, lang: Lang): Record<string, Fig> {
                 y: keys.map(flab),
                 x: keys.map((k) => lofo[k].d_rmse / 1000),
                 marker: { color: green },
-                text: keys.map((k) => `+₺${(lofo[k].d_rmse / 1000).toFixed(lofo[k].d_rmse < 2000 ? 1 : 0)}K · ${lofo[k].d_mape >= 0 ? '+' : ''}${lofo[k].d_mape.toFixed(2)}p`),
+                text: keys.map((k) => {
+                    const dm = Number(lofo[k].d_mape);
+                    const sgn = dm >= 0 ? '+' : '−';
+                    const dmTxt = fmtDec(Math.abs(dm), Math.abs(dm) < 0.1 ? 3 : 2);
+                    return `+₺${fmtDec(lofo[k].d_rmse / 1000, lofo[k].d_rmse < 2000 ? 1 : 0)}K · ${sgn}${dmTxt}p`;
+                }),
                 textposition: 'outside', cliponaxis: false,
+                hovertemplate: '%{y}: %{text}<extra></extra>',
             }],
             base({
                 margin: { t: 10, r: 90, b: 32, l: 8 },
@@ -271,11 +289,15 @@ export function buildReportFigures(d: any, lang: Lang): Record<string, Fig> {
                     type: 'scatter', mode: 'lines+markers', name: L('Kat dışı (OOF)', 'Out-of-fold (OOF)'),
                     x: oofDec.map((r: any) => r.predicted), y: oofDec.map((r: any) => r.observed),
                     line: { color: green, width: 2.2 }, marker: { size: 6, color: green },
+                    customdata: oofDec.map((r: any) => `${pct(r.predicted, 1)} → ${pct(r.observed, 1)}`),
+                    hovertemplate: '%{customdata}<extra></extra>',
                 },
                 {
                     type: 'scatter', mode: 'lines+markers', name: L('İleri test', 'Forward test'),
                     x: fwdDec.map((r: any) => r.predicted), y: fwdDec.map((r: any) => r.observed),
                     line: { color: amber, width: 2 }, marker: { size: 6, symbol: 'square', color: amber },
+                    customdata: fwdDec.map((r: any) => `${pct(r.predicted, 1)} → ${pct(r.observed, 1)}`),
+                    hovertemplate: '%{customdata}<extra></extra>',
                 },
             ],
             base({
@@ -300,6 +322,7 @@ export function buildReportFigures(d: any, lang: Lang): Record<string, Fig> {
                 x: sGrps.map((r) => r.share_pct),
                 marker: { color: green },
                 text: sGrps.map((r) => pct(r.share_pct, 1)), textposition: 'outside', cliponaxis: false,
+                hovertemplate: '%{y}: %{text}<extra></extra>',
             }],
             base({
                 margin: { t: 10, r: 44, b: 32, l: 8 },
@@ -317,8 +340,14 @@ export function buildReportFigures(d: any, lang: Lang): Record<string, Fig> {
         put(
             '11-shap-models',
             [
-                { type: 'bar', name: 'LightGBM (final)', x: cats, y: cmpShares.map((r) => r.lightgbm_pct), marker: { color: green } },
-                { type: 'bar', name: 'CatBoost (SVD)', x: cats, y: cmpShares.map((r) => r.catboost_pct), marker: { color: blue } },
+                {
+                    type: 'bar', name: 'LightGBM (final)', x: cats, y: cmpShares.map((r) => r.lightgbm_pct), marker: { color: green },
+                    customdata: cmpShares.map((r) => pct(r.lightgbm_pct, 1)), hovertemplate: '%{x}: %{customdata}<extra></extra>',
+                },
+                {
+                    type: 'bar', name: 'CatBoost (SVD)', x: cats, y: cmpShares.map((r) => r.catboost_pct), marker: { color: blue },
+                    customdata: cmpShares.map((r) => pct(r.catboost_pct, 1)), hovertemplate: '%{x}: %{customdata}<extra></extra>',
+                },
             ],
             base({
                 barmode: 'group', showlegend: true, legend: { orientation: 'h', y: 1.15, x: 0, font: { size: 10 } },

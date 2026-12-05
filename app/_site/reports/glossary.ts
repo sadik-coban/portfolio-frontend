@@ -168,7 +168,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
             alias: 'Cross-Validation',
             short: 'Veriyi 5 parçaya bölüp her seferinde 4 parça ile eğitip kalan 1 parçada test etme yöntemi.',
             detail: 'Tek bir eğitim/test bölünmesine bağlı şansı ortadan kaldırmak için veri 5 katmana ayrılır. Her katman sırayla test kümesi olurken kalan 4 katman modeli ve TF-IDF dönüşümlerini sıfırdan eğitir.',
-            inReport: 'Tekilleştirilmiş 29.988 ilan üzerinde uygulanır; aynı ilanın eski/yeni kopyaları farklı katlara düşemez.',
+            inReport: 'Tekilleştirilmiş 29.988 ilan üzerinde uygulanır; aynı ilanın eski ve yeni kopyaları farklı katlara düşemez.',
         },
         en: {
             title: '5-fold Cross-Validation (CV)',
@@ -238,7 +238,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
             alias: 'Temporal Out-of-Time Test',
             short: 'Trains the model on earlier snapshots and evaluates strictly on new listings appearing later.',
             detail: 'Simulates real deployment where a trained model prices fresh listings arriving weeks later. Nothing from the test snapshot shapes trees, intervals, or scaling parameters.',
-            inReport: 'Trained on 21,099 listings up to 2026-03-21 and tested on 8,889 fresh listings in 2026-06-27 (MAPE 6.78%).',
+            inReport: 'Trained on 21,099 listings up to 2026-03-21 and tested on 8,889 fresh listings in 2026-06-27 (6.78% MAPE).',
         },
         patterns: {
             tr: ['ileri test\\p{L}*'],
@@ -296,14 +296,14 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
             alias: 'Fiyat Çeyrekleri',
             short: 'İlanları tahmin edilen fiyata göre küçükten büyüğe 4 eşit (%25) gruba ayırma.',
             detail: 'Q1 en ucuz %25 dilimi, Q4 en pahalı %25 dilimi temsil eder. Yüzde hata genelde ucuz dilimde (Q1), TL hatası ise pahalı dilimde (Q4) büyür; ikisini birlikte incelemek riski doğru okumayı sağlar.',
-            inReport: 'Q1 (< ₺1,15M) %7,0 medyan yüzde hataya sahipken Q4 (> ₺2,26M) toplam TL hatasının %38,9 payını taşır.',
+            inReport: 'Q1 (< ₺1,15M) %6,9 medyan yüzde hataya sahipken Q4 (> ₺2,26M) toplam TL hatasının %38,9 payını taşır.',
         },
         en: {
             title: 'Quartiles (Q1-Q4)',
             alias: 'Predicted Price Quartiles',
             short: 'Splits listings into four equal 25% buckets ordered from lowest to highest predicted price.',
             detail: 'Q1 holds the cheapest 25% of predictions and Q4 holds the most expensive 25%. Percentage error peaks in Q1 while absolute lira error concentrates in Q4.',
-            inReport: 'Q1 (< ₺1.15M) has 7.0% median error; Q4 (> ₺2.26M) accounts for 38.9% of total lira error.',
+            inReport: 'Q1 (< ₺1.15M) has 6.9% median error; Q4 (> ₺2.26M) accounts for 38.9% of total lira error.',
         },
         patterns: {
             tr: ['çeyreklere', 'çeyreklerinde', 'çeyrekte', 'çeyrekleri', 'çeyrek'],
