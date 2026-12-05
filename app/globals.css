@@ -122,3 +122,33 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* Inline glossary trigger rendered inside generated report prose (report-source.ts). */
+button.glossary-term {
+  display: inline;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+  line-height: inherit;
+  text-align: inherit;
+  cursor: help;
+  text-decoration-line: underline;
+  text-decoration-style: dotted;
+  text-decoration-color: rgba(4, 120, 87, 0.58);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
+  border-radius: 3px;
+  transition: background-color 140ms ease, text-decoration-color 140ms ease;
+}
+
+button.glossary-term:hover,
+button.glossary-term:focus-visible,
+button.glossary-term[data-active="true"] {
+  background-color: rgba(4, 120, 87, 0.09);
+  text-decoration-style: solid;
+  text-decoration-color: #047857;
+}

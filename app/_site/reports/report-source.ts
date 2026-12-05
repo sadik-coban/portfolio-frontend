@@ -6,6 +6,7 @@ import remarkParse from 'remark-parse';
 import remarkGfm from 'remark-gfm';
 import remarkRehype from 'remark-rehype';
 import rehypeStringify from 'rehype-stringify';
+import { GLOSSARY_TERMS } from './glossary';
 
 // Server-only reader for the reports the analysis pipeline generates
 // (clean/car_price_report/ and clean/text_analysis/, copied into content/reports/).
@@ -225,7 +226,139 @@ const foreignNames = () => (tree: HastNode) => {
     walk(tree);
 };
 
-const toHtml = async (md: string, counter: { h2: number; h3: number }) => {
+const SKIP_GLOSSARY_TAGS = new Set(['h1', 'h2', 'h3', 'h4', 'a', 'th', 'pre', 'button']);
+
+type GlossaryMatcher = {
+    regex: RegExp;
+    groupMap: { groupIndex: number; termId: string }[];
+    codeRegex: RegExp;
+    codeGroupMap: { groupIndex: number; termId: string }[];
+};
+
+const buildMatcher = (lang: ReportLang): GlossaryMatcher => {
+    const entries: { pattern: string; termId: string; matchInCode: boolean }[] = [];
+    for (const term of GLOSSARY_TERMS) {
+        for (const p of term.patterns[lang]) {
+            entries.push({ pattern: p, termId: term.id, matchInCode: Boolean(term.matchInCode) });
+        }
+    }
+    entries.sort((a, b) => b.pattern.length - a.pattern.length);
+
+    const makeRegex = (items: typeof entries) => {
+        const groupMap: { groupIndex: number; termId: string }[] = [];
+        const alts = items.map((item, idx) => {
+            groupMap.push({ groupIndex: idx + 1, termId: item.termId });
+            return `(${item.pattern})`;
+        });
+        const regex = new RegExp(`(?<![\\p{L}\\p{N}_])(?:${alts.join('|')})(?![\\p{L}\\p{N}_])`, 'giu');
+        return { regex, groupMap };
+    };
+
+    const normal = makeRegex(entries);
+    const codeOnly = makeRegex(entries.filter((e) => e.matchInCode));
+    return {
+        regex: normal.regex,
+        groupMap: normal.groupMap,
+        codeRegex: codeOnly.regex,
+        codeGroupMap: codeOnly.groupMap,
+    };
+};
+
+const MATCHERS: Record<ReportLang, GlossaryMatcher> = {
+    tr: buildMatcher('tr'),
+    en: buildMatcher('en'),
+};
+
+const makeGlossaryButton = (termId: string, children: HastNode[]): HastNode => ({
+    type: 'element',
+    tagName: 'button',
+    properties: { type: 'button', className: ['glossary-term'], dataTerm: termId },
+    children,
+});
+
+const glossaryTerms = (lang: ReportLang, state: { seenInChapter: Set<string>; usedTerms: Set<string> }) => () => (tree: HastNode) => {
+    const matcher = MATCHERS[lang];
+
+    const findTermInMatch = (m: RegExpExecArray, groupMap: { groupIndex: number; termId: string }[]) => {
+        for (const entry of groupMap) {
+            if (m[entry.groupIndex] !== undefined) return entry.termId;
+        }
+        return null;
+    };
+
+    const splitText = (value: string): HastNode[] | null => {
+        matcher.regex.lastIndex = 0;
+        const out: HastNode[] = [];
+        let last = 0;
+        let changed = false;
+        let m: RegExpExecArray | null;
+        while ((m = matcher.regex.exec(value)) !== null) {
+            const termId = findTermInMatch(m, matcher.groupMap);
+            if (!termId || state.seenInChapter.has(termId)) continue;
+            state.seenInChapter.add(termId);
+            state.usedTerms.add(termId);
+            if (m.index > last) out.push({ type: 'text', value: value.slice(last, m.index) } as HastNode);
+            out.push(makeGlossaryButton(termId, [{ type: 'text', value: m[0] } as HastNode]));
+            last = m.index + m[0].length;
+            changed = true;
+        }
+        if (!changed) return null;
+        if (last < value.length) out.push({ type: 'text', value: value.slice(last) } as HastNode);
+        return out;
+    };
+
+    const walk = (node: HastNode) => {
+        if (!node.children) return;
+        const next: HastNode[] = [];
+        for (const child of node.children) {
+            if (child.type === 'text') {
+                const value = String((child as { value?: string }).value ?? '');
+                const parts = splitText(value);
+                if (parts) next.push(...parts);
+                else next.push(child);
+                continue;
+            }
+            if (child.type === 'element') {
+                const tag = child.tagName || '';
+                if (tag === 'h2') {
+                    state.seenInChapter.clear();
+                    next.push(child);
+                    continue;
+                }
+                if (SKIP_GLOSSARY_TAGS.has(tag)) {
+                    next.push(child);
+                    continue;
+                }
+                if (tag === 'code') {
+                    const txt = child.children?.map((c) => String((c as { value?: string }).value ?? '')).join('') ?? '';
+                    matcher.codeRegex.lastIndex = 0;
+                    const m = matcher.codeRegex.exec(txt);
+                    const termId = m ? findTermInMatch(m, matcher.codeGroupMap) : null;
+                    if (termId && !state.seenInChapter.has(termId)) {
+                        state.seenInChapter.add(termId);
+                        state.usedTerms.add(termId);
+                        next.push(makeGlossaryButton(termId, [child]));
+                    } else {
+                        next.push(child);
+                    }
+                    continue;
+                }
+                walk(child);
+            }
+            next.push(child);
+        }
+        node.children = next;
+    };
+
+    walk(tree);
+};
+
+const toHtml = async (
+    md: string,
+    counter: { h2: number; h3: number },
+    lang: ReportLang,
+    glossaryState: { seenInChapter: Set<string>; usedTerms: Set<string> },
+) => {
     if (!md.trim()) return '';
     const file = await unified()
         .use(remarkParse)
@@ -235,6 +368,7 @@ const toHtml = async (md: string, counter: { h2: number; h3: number }) => {
         .use(methodNotes)
         .use(tableStyle)
         .use(foreignNames)
+        .use(glossaryTerms(lang, glossaryState))
         .use(rehypeStringify)
         .process(md);
     return String(file);
@@ -244,7 +378,7 @@ export const getReport = cache(async (
     kind: ReportKind,
     variant: ReportVariant,
     lang: ReportLang,
-): Promise<{ blocks: Block[]; words: number; figures: number; generated: string }> => {
+): Promise<{ blocks: Block[]; words: number; figures: number; generated: string; usedTerms: string[] }> => {
     const file = path.join(DIR, kind, `${variant}.${lang}.md`);
     const [raw, stat] = await Promise.all([fs.readFile(file, 'utf8'), fs.stat(file)]);
 
@@ -263,8 +397,9 @@ export const getReport = cache(async (
     const blocks: Block[] = [];
     let buffer: string[] = [];
     const counter = { h2: 0, h3: 0 };
+    const glossaryState = { seenInChapter: new Set<string>(), usedTerms: new Set<string>() };
     const flush = async () => {
-        const html = await toHtml(buffer.join('\n'), counter);
+        const html = await toHtml(buffer.join('\n'), counter, lang, glossaryState);
         if (html) blocks.push({ type: 'html', html });
         buffer = [];
     };
@@ -304,5 +439,6 @@ export const getReport = cache(async (
         words: raw.split(/\s+/).filter(Boolean).length,
         figures: blocks.filter((b) => b.type === 'figure').length,
         generated: stat.mtime.toISOString().slice(0, 10),
+        usedTerms: Array.from(glossaryState.usedTerms),
     };
 });

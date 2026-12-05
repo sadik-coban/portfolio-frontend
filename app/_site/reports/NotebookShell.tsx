@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import * as Dialog from '@radix-ui/react-dialog';
-import { Menu, X, ArrowLeft } from 'lucide-react';
+import { Menu, X, ArrowLeft, BookOpen } from 'lucide-react';
 import { Monogram } from '../Monogram';
 import { localize, LangSwitch } from '../i18n';
 
@@ -34,13 +34,15 @@ const REPORTS = [
 export type ReportKey = (typeof REPORTS)[number]['key'];
 
 export default function NotebookShell({
-    active, lang, title, contentKey, children,
+    active, lang, title, contentKey, onOpenGlossary, glossaryCount, children,
 }: {
     active: ReportKey;
     lang: Lang;
     title: string;
     /** Changes whenever the rendered document changes (language switch), so contents rebuild. */
     contentKey: string;
+    onOpenGlossary?: () => void;
+    glossaryCount?: number;
     children: React.ReactNode;
 }) {
     const L = (tr: string, en: string) => (lang === 'tr' ? tr : en);
@@ -230,8 +232,29 @@ export default function NotebookShell({
     // sideways move they have; that is why the slim shape trims it rather than dropping it.
     const siblings = REPORTS.filter((r) => r.key !== active);
 
+    const glossaryButton = onOpenGlossary ? (
+        <div className="mb-3">
+            <button
+                type="button"
+                onClick={() => { setDrawer(false); onOpenGlossary(); }}
+                className="flex w-full items-center justify-between gap-2 rounded-[8px] border border-[#e4e2dd] bg-[#fdfcf9] px-3 py-2 text-left text-[13px] font-medium text-[#1a1a1a] transition-colors hover:border-[#047857]/40 hover:bg-[#e7f3ec]/45"
+            >
+                <span className="flex items-center gap-2">
+                    <BookOpen size={14} className="text-[#047857]" />
+                    {L('Sözlük', 'Glossary')}
+                </span>
+                {typeof glossaryCount === 'number' && (
+                    <span className="rounded-full bg-[#f1efe9] px-2 py-0.5 font-mono text-[10px] text-[#5f5f5a]">
+                        {glossaryCount}
+                    </span>
+                )}
+            </button>
+        </div>
+    ) : null;
+
     const otherReports = (
         <div className="mt-auto shrink-0 border-t border-[#ece9e3] pt-4">
+            {glossaryButton}
             <div className="mb-1.5 font-mono text-[10px] uppercase leading-snug tracking-[0.12em] text-[#86857e]">{L('Diğer raporlar', 'Other reports')}</div>
             <ul className="space-y-0.5 text-[13px]">
                 {siblings.map((r) => (
@@ -267,7 +290,19 @@ export default function NotebookShell({
                     <Menu size={20} />
                 </button>
                 <span className="min-w-0 truncate font-mono text-[12px] text-[#5f5f5a]">{activeTitle}</span>
-                <span className="ml-auto shrink-0"><Monogram /></span>
+                <div className="ml-auto flex shrink-0 items-center gap-2.5">
+                    {onOpenGlossary && (
+                        <button
+                            type="button"
+                            onClick={onOpenGlossary}
+                            className="inline-flex items-center gap-1.5 rounded-[7px] border border-[#e4e2dd] bg-[#fdfcf9] px-2.5 py-1 font-mono text-[11px] text-[#1a1a1a] transition-colors hover:border-[#047857]/40 hover:bg-[#e7f3ec]/45"
+                        >
+                            <BookOpen size={13} className="text-[#047857]" />
+                            {L('Sözlük', 'Glossary')}
+                        </button>
+                    )}
+                    <Monogram />
+                </div>
             </header>
 
             {/* mobile drawer — Radix Dialog: focus-trap, esc, scroll-lock */}
