@@ -231,7 +231,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
             alias: 'Zamansal Test',
             short: 'Geçmiş taramalarla eğitilen modeli yalnızca sonraki tarihte ilk kez görülen yeni ilanlarda sınama.',
             detail: 'Modelin canlıya çıktıktan sonra gelecek yeni ilanlarda nasıl davranacağını ölçer. Test kümesindeki ilanlar modele hiç gösterilmemiş, tarihçe olarak sonraki taramadan gelen taze ilanlardır.',
-            inReport: '2026-03-21 öncesi 21.099 ilanla eğitilip 2026-06-27 taramasındaki 8.889 yeni ilanda MAPE %6,78 ölçüldü.',
+            inReport: '2026-03-21 taraması dahil 21.099 ilanla eğitilip 2026-06-27 taramasındaki 8.889 yeni ilanda MAPE %6,78 ölçüldü.',
         },
         en: {
             title: 'Forward Test',
@@ -445,15 +445,15 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
         tr: {
             title: 'TF-IDF + SVD',
             alias: 'Metin Vektörleştirme ve Boyut İndirgeme',
-            short: 'Araç modeli ve seri adlarındaki kelimeleri ağırlıklandırıp (TF-IDF) az sayıda yoğun sayısal sütuna (SVD) sıkıştırır.',
-            detail: 'Yüzlerce serbest donanım ve model adını ("520i M Sport", "A4 2.0 TDI S Line") modele verebilmek için kelime/ikili frekanslarını ağırlıklandırır, ardından Truncated SVD ile gürültüyü atıp ana bileşenleri tutar.',
-            inReport: 'Her CV katında yalnızca eğitim verisiyle sıfırdan kurulur; böylece nadir donanım kelimeleri sızıntı yapmaz.',
+            short: 'Araç modeli ve seri metinlerini 3-5 karakterlik parçalara ayırıp ağırlıklandırır (TF-IDF) ve az sayıda sayısal bileşene (SVD) sıkıştırır.',
+            detail: 'Yüzlerce serbest donanım ve model adını ("520i M Sport", "A4 2.0 TDI S Line") modele verebilmek için 3-5 karakterlik n-gram frekanslarını ağırlıklandırır, ardından Truncated SVD ile gürültüyü atıp ana bileşenleri tutar.',
+            inReport: 'Her CV katında yalnızca eğitim verisiyle sıfırdan kurulur; böylece nadir donanım ve model kalıpları sızıntı yapmaz.',
         },
         en: {
             title: 'TF-IDF + SVD',
             alias: 'Text Vectorization & Dimensionality Reduction',
-            short: 'Converts model and series names into weighted word features (TF-IDF) compressed into dense numeric components (SVD).',
-            detail: 'Captures trim and package cues ("520i M Sport", "2.0 TDI S Line") without exploding into thousands of sparse dummies, always fit strictly inside each training fold.',
+            short: 'Converts model and series names into weighted 3-5 character n-grams (TF-IDF) compressed into dense numeric components (SVD).',
+            detail: 'Captures trim and package cues ("520i M Sport", "2.0 TDI S Line") via 3-5 character slices without exploding into sparse dummies, always fit strictly inside each training fold.',
             inReport: 'Transforms the model and series text columns inside each fold with zero validation leakage.',
         },
         patterns: {
@@ -511,14 +511,14 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
         tr: {
             title: 'Brier Skoru ve İyileşme',
             alias: 'Brier Score & Skill Score',
-            short: 'Tahminin ±%10 içinde kalma olasılığı (p, 0-1 arası) ile gerçekleşen sonucun (y: tuttuysa 1, tutmadıysa 0) ortalama kareli hatası; 0 kusursuzdur.',
-            detail: 'Formülü mean((p - y)²): burada p modelin araç için verdiği ±%10 isabet olasılığı, y ise fiyat tahmini gerçek ilan fiyatıyla kıyaslandığında çıkan gerçekleşmiş sonuçtur (±%10 içindeyse 1, dışındaysa 0). Hem olasılıkların doğruluğunu hem de kolay ve zor araçları ayırma gücünü ölçer; Brier iyileşmesi sabit tabana göre hata azalışını verir.',
+            short: 'Tahminin log-simetrik ±%10 bandı içinde kalma olasılığı (p, 0-1) ile gerçekleşen sonucun (y: 1 veya 0) ortalama kareli hatası; 0 kusursuzdur.',
+            detail: 'Formülü mean((p - y)²): burada p modelin verdiği ±%10 isabet olasılığı, y ise |log1p(gerçek) - log1p(tahmin)| <= log1p(0,10) koşuluyla çıkan gerçekleşmiş sonuçtur (1 veya 0). Alt tarafta düz ±%10 bandından (%80,0) biraz daha sıkı olduğu için genel OOF isabeti %78,3 olur; Brier iyileşmesi sabit %78,3 tabanına göre hata azalışını verir.',
             inReport: 'OOF Brier skoru 0,1493; sabit %78,3 tahmini veren tabana kıyasla %12,2 iyileşme sağlar.',
         },
         en: {
             title: 'Brier Score & Skill',
-            short: 'Mean squared error between predicted ±10% hit probability (p, 0-1) and actual outcome (y: 1 if within ±10%, else 0); 0 is perfect.',
-            detail: 'Computed as mean((p - y)²), where p is the model\'s predicted probability of landing within ±10% and y is the realized binary check after comparing the prediction with the real asking price (1 if hit, 0 if miss). Brier skill shows percentage improvement over always predicting the base rate.',
+            short: 'Mean squared error between predicted log-symmetric ±10% hit probability (p, 0-1) and realized outcome (y: 1 or 0); 0 is perfect.',
+            detail: 'Computed as mean((p - y)²), where p is the model\'s predicted probability and y checks |log1p(actual) - log1p(pred)| <= log1p(0.10) (1 if hit, 0 if miss). Being slightly tighter on the lower tail than the flat ±10% rule (80.0%), OOF hit rate is 78.3%; Brier skill shows gain over a constant 78.3% baseline.',
             inReport: 'OOF Brier score is 0.1493, delivering 12.2% skill over a constant 78.3% baseline.',
         },
         patterns: {
