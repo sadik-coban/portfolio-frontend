@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight } from 'lucide-react';
 import NotebookShell, { type ReportKey } from './NotebookShell';
 import type { Block, ReportLang } from './report-source';
@@ -35,8 +35,14 @@ function computeTooltipPosition(rect: DOMRect): Omit<TooltipState, 'termId' | 'p
         window.innerWidth - width - margin,
     );
     const placement = rect.top > 185 ? 'above' : 'below';
-    const top = placement === 'above' ? rect.top - 8 : rect.bottom + 8;
+    // Hover-bridge outer wrapper carries the 8px padding (pb-2 / pt-2), so edge meets trigger rect.
+    const top = placement === 'above' ? rect.top : rect.bottom;
     return { left, top, placement };
+}
+
+function hasActiveSelection(): boolean {
+    const sel = window.getSelection();
+    return Boolean(sel && !sel.isCollapsed && sel.toString().length > 0);
 }
 
 // Renders one generated report inside the notebook shell the live report pages use — contents
@@ -56,9 +62,14 @@ export default function ReportView({ kind, active, kicker, title, doc }: {
     const [glossaryOpen, setGlossaryOpen] = useState(false);
     const [focusTermId, setFocusTermId] = useState<string | null>(null);
     const [tooltip, setTooltip] = useState<TooltipState | null>(null);
-    const triggerRef = useRef<HTMLButtonElement | null>(null);
+    const tooltipStateRef = useRef<TooltipState | null>(null);
+    tooltipStateRef.current = tooltip;
+
+    const triggerRef = useRef<HTMLElement | null>(null);
+    const pendingElRef = useRef<HTMLElement | null>(null);
     const tooltipRef = useRef<HTMLDivElement | null>(null);
     const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const openTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
     const catLabelMap = useMemo(
         () => Object.fromEntries(GLOSSARY_CATEGORIES.map((c) => [c.id, lang === 'tr' ? c.tr : c.en])),
@@ -72,14 +83,23 @@ export default function ReportView({ kind, active, kicker, title, doc }: {
         }
     }, []);
 
+    const clearOpenTimer = useCallback(() => {
+        if (openTimerRef.current) {
+            clearTimeout(openTimerRef.current);
+            openTimerRef.current = null;
+        }
+        pendingElRef.current = null;
+    }, []);
+
     const closeTooltip = useCallback(() => {
         clearCloseTimer();
+        clearOpenTimer();
         if (triggerRef.current) {
             triggerRef.current.removeAttribute('data-active');
             triggerRef.current = null;
         }
         setTooltip(null);
-    }, [clearCloseTimer]);
+    }, [clearCloseTimer, clearOpenTimer]);
 
     const scheduleClose = useCallback(() => {
         clearCloseTimer();
@@ -92,21 +112,29 @@ export default function ReportView({ kind, active, kicker, title, doc }: {
                 }
                 return null;
             });
-        }, 150);
+        }, 180);
     }, [clearCloseTimer]);
 
-    const showTooltipForButton = useCallback((btn: HTMLButtonElement, pinned: boolean) => {
-        const termId = btn.dataset.term;
+    const showTooltipForButton = useCallback((el: HTMLElement, pinned: boolean) => {
+        const termId = el.dataset.term;
         if (!termId || !GLOSSARY_BY_ID[termId]) return;
         clearCloseTimer();
-        if (triggerRef.current && triggerRef.current !== btn) {
+        clearOpenTimer();
+        if (triggerRef.current && triggerRef.current !== el) {
             triggerRef.current.removeAttribute('data-active');
         }
-        triggerRef.current = btn;
-        btn.setAttribute('data-active', 'true');
-        const pos = computeTooltipPosition(btn.getBoundingClientRect());
+        triggerRef.current = el;
+        el.setAttribute('data-active', 'true');
+        const pos = computeTooltipPosition(el.getBoundingClientRect());
         setTooltip({ termId, ...pos, pinned });
-    }, [clearCloseTimer]);
+    }, [clearCloseTimer, clearOpenTimer]);
+
+    useEffect(() => {
+        return () => {
+            clearCloseTimer();
+            clearOpenTimer();
+        };
+    }, [clearCloseTimer, clearOpenTimer]);
 
     useEffect(() => {
         let alive = true;
@@ -133,15 +161,20 @@ export default function ReportView({ kind, active, kicker, title, doc }: {
             if (tooltipRef.current?.contains(target) || triggerRef.current?.contains(target)) return;
             closeTooltip();
         };
+        const onSelectionChange = () => {
+            if (hasActiveSelection()) closeTooltip();
+        };
         window.addEventListener('scroll', onScrollOrResize, { passive: true });
         window.addEventListener('resize', onScrollOrResize);
         window.addEventListener('keydown', onKeyDown);
         document.addEventListener('pointerdown', onPointerDown);
+        document.addEventListener('selectionchange', onSelectionChange);
         return () => {
             window.removeEventListener('scroll', onScrollOrResize);
             window.removeEventListener('resize', onScrollOrResize);
             window.removeEventListener('keydown', onKeyDown);
             document.removeEventListener('pointerdown', onPointerDown);
+            document.removeEventListener('selectionchange', onSelectionChange);
         };
     }, [tooltip, closeTooltip]);
 
@@ -172,39 +205,76 @@ export default function ReportView({ kind, active, kicker, title, doc }: {
                 sits in it, and the chapter bands pull back out across it. */}
             <div
                 className="max-w-[860px] sm:pl-14"
+                onMouseDown={(e) => {
+                    clearOpenTimer();
+                    const target = e.target as Node | null;
+                    if (tooltipStateRef.current && target && !tooltipRef.current?.contains(target)) {
+                        closeTooltip();
+                    }
+                }}
                 onMouseOver={(e) => {
-                    const btn = (e.target as HTMLElement | null)?.closest<HTMLButtonElement>('button.glossary-term');
-                    if (!btn) return;
-                    if (tooltip?.pinned && triggerRef.current !== btn) return;
-                    showTooltipForButton(btn, Boolean(tooltip?.pinned));
+                    if (e.buttons !== 0 || hasActiveSelection()) return;
+                    const el = (e.target as HTMLElement | null)?.closest<HTMLElement>('.glossary-term');
+                    if (!el) return;
+                    const cur = tooltipStateRef.current;
+                    if (cur?.pinned && triggerRef.current !== el) return;
+                    if (cur && triggerRef.current === el) {
+                        clearCloseTimer();
+                        return;
+                    }
+                    if (pendingElRef.current === el) return;
+                    clearCloseTimer();
+                    clearOpenTimer();
+                    pendingElRef.current = el;
+                    openTimerRef.current = setTimeout(() => {
+                        pendingElRef.current = null;
+                        if (!hasActiveSelection()) {
+                            showTooltipForButton(el, Boolean(tooltipStateRef.current?.pinned));
+                        }
+                    }, 100);
                 }}
                 onMouseOut={(e) => {
-                    const btn = (e.target as HTMLElement | null)?.closest<HTMLButtonElement>('button.glossary-term');
-                    if (!btn) return;
+                    const el = (e.target as HTMLElement | null)?.closest<HTMLElement>('.glossary-term');
+                    if (!el) return;
                     const related = e.relatedTarget as HTMLElement | null;
-                    if (related && (btn.contains(related) || tooltipRef.current?.contains(related))) return;
-                    if (!tooltip?.pinned) scheduleClose();
+                    if (related && (el.contains(related) || tooltipRef.current?.contains(related))) return;
+                    if (pendingElRef.current === el) clearOpenTimer();
+                    if (!tooltipStateRef.current?.pinned) scheduleClose();
                 }}
                 onFocusCapture={(e) => {
-                    const btn = (e.target as HTMLElement | null)?.closest<HTMLButtonElement>('button.glossary-term');
-                    if (!btn) return;
-                    showTooltipForButton(btn, false);
+                    if (hasActiveSelection()) return;
+                    const el = (e.target as HTMLElement | null)?.closest<HTMLElement>('.glossary-term');
+                    if (!el) return;
+                    showTooltipForButton(el, false);
                 }}
                 onBlurCapture={(e) => {
-                    const btn = (e.target as HTMLElement | null)?.closest<HTMLButtonElement>('button.glossary-term');
-                    if (!btn) return;
+                    const el = (e.target as HTMLElement | null)?.closest<HTMLElement>('.glossary-term');
+                    if (!el) return;
                     const related = e.relatedTarget as HTMLElement | null;
                     if (related && tooltipRef.current?.contains(related)) return;
-                    if (!tooltip?.pinned) scheduleClose();
+                    if (!tooltipStateRef.current?.pinned) scheduleClose();
                 }}
                 onClick={(e) => {
-                    const btn = (e.target as HTMLElement | null)?.closest<HTMLButtonElement>('button.glossary-term');
-                    if (!btn) return;
+                    if (hasActiveSelection()) return;
+                    const el = (e.target as HTMLElement | null)?.closest<HTMLElement>('.glossary-term');
+                    if (!el) return;
                     e.preventDefault();
-                    if (tooltip?.pinned && triggerRef.current === btn) {
+                    if (tooltipStateRef.current?.pinned && triggerRef.current === el) {
                         closeTooltip();
                     } else {
-                        showTooltipForButton(btn, true);
+                        showTooltipForButton(el, true);
+                    }
+                }}
+                onKeyDown={(e) => {
+                    const el = (e.target as HTMLElement | null)?.closest<HTMLElement>('.glossary-term');
+                    if (!el) return;
+                    if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        if (tooltipStateRef.current?.pinned && triggerRef.current === el) {
+                            closeTooltip();
+                        } else {
+                            showTooltipForButton(el, true);
+                        }
                     }
                 }}
             >
@@ -221,40 +291,42 @@ export default function ReportView({ kind, active, kicker, title, doc }: {
                     role="dialog"
                     aria-label={activeCopy.title}
                     onMouseEnter={clearCloseTimer}
-                    onMouseLeave={() => { if (!tooltip.pinned) scheduleClose(); }}
+                    onMouseLeave={() => { if (!tooltipStateRef.current?.pinned) scheduleClose(); }}
                     style={{
                         left: tooltip.left,
                         top: tooltip.top,
                         width: `min(${TOOLTIP_WIDTH}px, calc(100vw - 24px))`,
                         transform: tooltip.placement === 'above' ? 'translateY(-100%)' : undefined,
                     }}
-                    className="fixed z-40 rounded-[12px] border border-[#dfddd7] bg-[#fdfcf9] p-3.5 shadow-[0_12px_32px_rgba(26,26,26,0.12)]"
+                    className={`fixed z-40 select-none ${tooltip.placement === 'above' ? 'pb-2' : 'pt-2'}`}
                 >
-                    <div className="mb-1 flex items-center justify-between gap-2">
-                        <span className="font-mono text-[10px] uppercase tracking-[0.09em] text-[#86857e]">
-                            {catLabelMap[activeTerm.category]}
-                        </span>
-                    </div>
-                    <div className="text-[14px] font-semibold leading-snug text-[#1a1a1a]">
-                        {activeCopy.title}
-                        {activeCopy.alias && (
-                            <span className="ml-1.5 text-[12px] font-normal text-[#5f5f5a]">
-                                ({activeCopy.alias})
+                    <div className="rounded-[12px] border border-[#dfddd7] bg-[#fdfcf9] p-3.5 shadow-[0_12px_32px_rgba(26,26,26,0.12)]">
+                        <div className="mb-1 flex items-center justify-between gap-2">
+                            <span className="font-mono text-[10px] uppercase tracking-[0.09em] text-[#86857e]">
+                                {catLabelMap[activeTerm.category]}
                             </span>
-                        )}
-                    </div>
-                    <p className="mt-1.5 text-[13px] leading-[1.55] text-[#33332f]">
-                        {activeCopy.short}
-                    </p>
-                    <div className="mt-2.5 flex items-center justify-end border-t border-[#ece9e3] pt-2">
-                        <button
-                            type="button"
-                            onClick={() => handleOpenGlossary(activeTerm.id)}
-                            className="inline-flex items-center gap-1 font-mono text-[11px] font-medium text-[#047857] hover:underline"
-                        >
-                            {L('Sözlükte aç', 'Open in glossary')}
-                            <ArrowRight size={12} />
-                        </button>
+                        </div>
+                        <div className="text-[14px] font-semibold leading-snug text-[#1a1a1a]">
+                            {activeCopy.title}
+                            {activeCopy.alias && (
+                                <span className="ml-1.5 text-[12px] font-normal text-[#5f5f5a]">
+                                    ({activeCopy.alias})
+                                </span>
+                            )}
+                        </div>
+                        <p className="mt-1.5 text-[13px] leading-[1.55] text-[#33332f]">
+                            {activeCopy.short}
+                        </p>
+                        <div className="mt-2.5 flex items-center justify-end border-t border-[#ece9e3] pt-2">
+                            <button
+                                type="button"
+                                onClick={() => handleOpenGlossary(activeTerm.id)}
+                                className="inline-flex items-center gap-1 font-mono text-[11px] font-medium text-[#047857] hover:underline"
+                            >
+                                {L('Sözlükte aç', 'Open in glossary')}
+                                <ArrowRight size={12} />
+                            </button>
+                        </div>
                     </div>
                 </div>
             )}
@@ -270,8 +342,9 @@ export default function ReportView({ kind, active, kicker, title, doc }: {
     );
 }
 
-// The generator owns the words; this only gives them the site's typography.
-function Prose({ html, lang }: { html: string; lang: ReportLang }) {
+// Memoized so tooltip/drawer state updates never reconcile raw prose DOM (preserving active hovers and text selection).
+const Prose = memo(function Prose({ html, lang }: { html: string; lang: ReportLang }) {
+    const markup = useMemo(() => ({ __html: html }), [html]);
     return (
         <div
             lang={lang}
@@ -285,7 +358,7 @@ function Prose({ html, lang }: { html: string; lang: ReportLang }) {
                 [&_td_code]:[font-size:inherit] [&_td_code]:px-1 [&_blockquote_code]:[font-size:inherit] [&_blockquote_code]:px-1
                 [&_code]:rounded-[5px] [&_code]:bg-[#f3f1ec] [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-[13px] [&_code]:text-[#047857]
                 [&_code]:before:content-[''] [&_code]:after:content-['']"
-            dangerouslySetInnerHTML={{ __html: html }}
+            dangerouslySetInnerHTML={markup}
         />
     );
-}
+});

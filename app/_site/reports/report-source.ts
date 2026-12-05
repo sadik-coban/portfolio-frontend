@@ -271,8 +271,8 @@ const MATCHERS: Record<ReportLang, GlossaryMatcher> = {
 
 const makeGlossaryButton = (termId: string, children: HastNode[]): HastNode => ({
     type: 'element',
-    tagName: 'button',
-    properties: { type: 'button', className: ['glossary-term'], dataTerm: termId },
+    tagName: 'span',
+    properties: { role: 'button', tabIndex: 0, className: ['glossary-term'], dataTerm: termId },
     children,
 });
 

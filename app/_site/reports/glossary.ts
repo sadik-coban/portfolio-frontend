@@ -361,13 +361,13 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
             title: 'Küme Bootstrap / %95 GA',
             alias: 'Cluster Bootstrap & %95 Güven Aralığı',
             short: 'Aynı araç modelindeki ilanları grup halinde yeniden örnekleyerek ölçümün %95 güven bandını hesaplar.',
-            detail: 'Aynı model adı içindeki ilanlar birbirine benzediği için tek tek satır çekmek yerine araç modeli kümeleri yerine koyarak 1.000 kez çekilir. %95 GA gerçek değerin %95 olasılıkla içinde kaldığı bandı verir.',
+            detail: 'Aynı model adı içindeki ilanlar birbirine benzediği için tek tek satır çekmek yerine araç modeli kümeleri yerine koyarak 1.000 kez çekilir. Aynı yeniden örnekleme süreci tekrarlandığında üretilen aralıkların uzun vadede %95\'inin gerçek değeri kapsaması beklenir; burada 1.000 küme bootstrap çekilişinin ortadaki %95\'lik yayılım bandı örnekleme belirsizliğini özetler.',
             inReport: 'İleri testteki +0,18 puan MAPE artışının %95 küme bootstrap GA değeri [0,10, 0,26] puan.',
         },
         en: {
             title: 'Cluster Bootstrap & 95% CI',
             short: 'Resamples entire car-model groups with replacement to build a realistic 95% confidence interval.',
-            detail: 'Because listings of the same car model share error patterns, resampling whole model clusters (1,000 draws) avoids over-confident standard errors and yields a conservative 95% CI.',
+            detail: 'Because listings of the same car model share error patterns, resampling whole model clusters (1,000 draws) avoids over-confident standard errors. Under repeated resampling with the same procedure, 95% of constructed intervals are expected to cover the true value; here the central 95% spread of 1,000 cluster bootstrap draws summarizes sampling uncertainty.',
             inReport: 'Forward-test MAPE change (+0.18 pts) has a 95% cluster bootstrap CI of [0.10, 0.26].',
         },
         patterns: {
@@ -589,28 +589,6 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
         patterns: {
             tr: ['aralık skoru\\p{L}*', 'aralık kapsamas\\p{L}*', 'ölçek kapsamas\\p{L}*'],
             en: ['interval score', 'interval coverage', 'scale coverage'],
-        },
-    },
-    {
-        id: 'drift_psi',
-        category: 'uncertainty',
-        tr: {
-            title: 'PSI / KS / EMD (Dağılım Kayması)',
-            alias: 'Population Stability Index & Drift',
-            short: 'İki dönem arasındaki özellik dağılımı farkını ölçen testler; örtüşen taramalarda saf piyasa kaymasını hayatta kalma etkisinden ayıramaz.',
-            detail: 'PSI, Kolmogorov-Smirnov (KS) ve Earth Mover\'s Distance (EMD) taramalar arası kaymayı sayısal özetler; ancak aynı satılmamış ilanların sonraki taramalarda tekrar görünmesi dağılım farkını bozar.',
-            inReport: 'Düzensiz ve örtüşen stok dökümleri nedeniyle ham PSI/KS/EMD yerine temiz tek ileri test tercih edilmiştir.',
-        },
-        en: {
-            title: 'PSI / KS / EMD (Drift Metrics)',
-            alias: 'Distribution Shift Tests',
-            short: 'Standard statistical tests for distribution shift between snapshots, excluded here due to overlapping listings.',
-            detail: 'Population Stability Index, Kolmogorov-Smirnov, and Earth Mover\'s Distance conflate real market drift with listing survival when stock snapshots share many unsold ads.',
-            inReport: 'Excluded in favor of a clean single forward test on newly appearing listings only.',
-        },
-        patterns: {
-            tr: ['PSI/KS/EMD', 'PSI/drift'],
-            en: ['PSI/KS/EMD', 'PSI/drift'],
         },
     },
     {
