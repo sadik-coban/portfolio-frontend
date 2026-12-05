@@ -290,19 +290,7 @@ export default function NotebookShell({
                     <Menu size={20} />
                 </button>
                 <span className="min-w-0 truncate font-mono text-[12px] text-[#5f5f5a]">{activeTitle}</span>
-                <div className="ml-auto flex shrink-0 items-center gap-2.5">
-                    {onOpenGlossary && (
-                        <button
-                            type="button"
-                            onClick={onOpenGlossary}
-                            className="inline-flex items-center gap-1.5 rounded-[7px] border border-[#e4e2dd] bg-[#fdfcf9] px-2.5 py-1 font-mono text-[11px] text-[#1a1a1a] transition-colors hover:border-[#047857]/40 hover:bg-[#e7f3ec]/45"
-                        >
-                            <BookOpen size={13} className="text-[#047857]" />
-                            {L('Sözlük', 'Glossary')}
-                        </button>
-                    )}
-                    <Monogram />
-                </div>
+                <span className="ml-auto shrink-0"><Monogram /></span>
             </header>
 
             {/* mobile drawer — Radix Dialog: focus-trap, esc, scroll-lock */}
