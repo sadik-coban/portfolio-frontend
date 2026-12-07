@@ -26,6 +26,42 @@ const DRIVE = ['Arkadan İtiş', 'Önden Çekiş', '4WD (Sürekli)', 'AWD (Elekt
 const TRANS = ['Otomatik', 'Düz', 'Yarı Otomatik'];
 const FUEL = ['Benzin', 'Dizel', 'LPG & Benzin', 'Hibrit'];
 const SEG = ['B', 'C', 'D', 'E', 'F', 'S'];
+// Canonical segment derivation matching cardatasys/notebooks/lib/data.py and api/app/services/segments.py.
+const SEGMENT_MAP: Record<string, string> = {
+    '1 Serisi': 'C', '2 Serisi': 'C', '3 Serisi': 'D', '4 Serisi': 'D',
+    '5 Serisi': 'E', '6 Serisi': 'E', '7 Serisi': 'F', 'Z Serisi': 'S',
+    'A1': 'B', 'A3': 'C', 'A4': 'D', 'A5': 'D',
+    'A6': 'E', 'A7': 'E', 'A8': 'F', 'TT': 'S', 'TTS': 'S', 'R8': 'S',
+};
+const PERF_BASE: Record<string, (d: string) => string> = {
+    'M Serisi': (d) => `${d} Serisi`,
+    'S': (d) => `A${d}`,
+    'RS': (d) => `A${d}`,
+};
+const MODEL_SEG: Record<string, Record<string, string>> = {
+    'i Serisi': { i8: 'S' },
+    'M Serisi': { 'Z4 M': 'S' },
+};
+const PERF_RE = /^(?:M|S|RS)\s?(\d)/i;
+
+function resolveSegment(series: string, model: string): string | null {
+    const s = series.trim();
+    const m = model.trim();
+    const mLow = m.toLowerCase();
+    const overrides = MODEL_SEG[s];
+    if (overrides) {
+        for (const [prefix, seg] of Object.entries(overrides)) {
+            if (mLow.startsWith(prefix.toLowerCase())) return seg;
+        }
+    }
+    if (s in SEGMENT_MAP) return SEGMENT_MAP[s];
+    if (s in PERF_BASE) {
+        const match = PERF_RE.exec(m);
+        const base = match ? PERF_BASE[s](match[1]) : null;
+        if (base && base in SEGMENT_MAP) return SEGMENT_MAP[base];
+    }
+    return null;
+}
 // Panel damage vocabulary — mirrors the served bundle's cat_maps (roof/hood/trunk_state)
 // and the group count columns (door/fender/bumper × changed·painted·local).
 const PANEL_STATES = [
@@ -74,7 +110,8 @@ type Form = typeof DEFAULT_FORM;
 // The /api/predict body, from what the form holds.
 const buildPayload = (form: Form, panels: Record<string, PanelState>) => ({
     brand: form.brand, series: form.series, model: form.model,
-    kb_body_type: form.kb_body_type, kb_drivetrain: form.kb_drivetrain, segment: form.segment,
+    kb_body_type: form.kb_body_type, kb_drivetrain: form.kb_drivetrain,
+    segment: resolveSegment(form.series, form.model) ?? form.segment,
     kb_transmission: form.kb_transmission, kb_fuel: form.kb_fuel,
     vehicle_age: Math.max(0, CURRENT_YEAR - Number(form.year)),
     gb_mileage: Number(form.gb_mileage), power_hp_val: Number(form.power_hp_val),
@@ -120,7 +157,16 @@ export default function FinalPredict() {
         });
     };
     const damagedCount = Object.values(panels).filter((s) => s !== 'original').length;
-    const set = (patch: Partial<Form>) => { setActiveEx(null); setForm((p) => ({ ...p, ...patch })); };
+    const derivedSegment = resolveSegment(form.series, form.model);
+    const set = (patch: Partial<Form>) => {
+        setActiveEx(null);
+        setForm((p) => {
+            const next = { ...p, ...patch };
+            const autoSeg = resolveSegment(next.series, next.model);
+            if (autoSeg) next.segment = autoSeg;
+            return next;
+        });
+    };
 
     useEffect(() => { carService.getBiMeta().then((m) => setSeriesDict(m.dict.series)).catch(() => {}); }, []);
     const bIdx = form.brand === 'bmw' ? 0 : 1;
@@ -256,7 +302,19 @@ export default function FinalPredict() {
                             </Field>
                             <Field label={t('pr.year')}><Input type="number" value={form.year} onChange={(e) => set({ year: Number(e.target.value) })} className={FIELD} /></Field>
                             <Field label={t('pr.mileage')}><Input type="number" value={form.gb_mileage} onChange={(e) => set({ gb_mileage: Number(e.target.value) })} className={FIELD} /></Field>
-                            <Field label={t('pr.segment')}><Opt value={form.segment} onChange={(v) => set({ segment: v })} options={SEG} /></Field>
+                            <Field label={t('pr.segment')}>
+                                {derivedSegment ? (
+                                    <div
+                                        className={cn(FIELD, "flex items-center justify-between border border-[#d8d6d0] bg-[#f1efe9] text-[#454540] cursor-default select-none")}
+                                        title={L('Seri ve modele göre otomatik belirlenir', 'Automatically derived from series and model')}
+                                    >
+                                        <span className="font-medium text-[#1a1a1a]">{derivedSegment}</span>
+                                        <span className="font-mono text-[11px] text-[#7a7972]">{L('Otomatik', 'Auto')}</span>
+                                    </div>
+                                ) : (
+                                    <Opt value={form.segment} onChange={(v) => set({ segment: v })} options={SEG} />
+                                )}
+                            </Field>
                         </div>
 
                         <Section title={t('pr.s2')} icon={Zap} />

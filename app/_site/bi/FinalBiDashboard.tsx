@@ -40,7 +40,10 @@ export default function FinalBiDashboard() {
     const [damage, setDamage] = useState<{ parts: number[]; max: number; typeTotals: number[] } | null>(null);
     const [loading, setLoading] = useState(false);
     const [geoReady, setGeoReady] = useState(false);
-    const [error, setError] = useState(false);
+    const [fatalError, setFatalError] = useState(false);
+    const [aggError, setAggError] = useState(false);
+    const [metaRetry, setMetaRetry] = useState(0);
+    const [aggRetry, setAggRetry] = useState(0);
     const [filters, setFilters] = useState<Filters>(EMPTY_FILTERS);        // draft (edited by the filter bar)
     const [appliedFilters, setAppliedFilters] = useState<Filters>(EMPTY_FILTERS); // committed on "Apply" → drives the fetch
     const [tab, setTab] = useState<'all' | 'pricing' | 'brands' | 'listings' | 'damage' | 'location'>('all');
@@ -62,6 +65,7 @@ export default function FinalBiDashboard() {
     // one-time: metadata + label dicts (dropdowns) + the Turkey geojson (static)
     useEffect(() => {
         let alive = true;
+        setFatalError(false);
         Promise.all([
             carService.getBiMeta(),
             fetch('/geo/turkey-provinces.json').then((r) => r.json()),
@@ -74,9 +78,9 @@ export default function FinalBiDashboard() {
                 setGeoReady(true);
                 setProvName('İstanbul');
             })
-            .catch(() => alive && setError(true));
+            .catch(() => alive && setFatalError(true));
         return () => { alive = false; };
-    }, []);
+    }, [metaRetry]);
 
     // server-side aggregation: refetch only when the APPLIED filters change (user pressed
     // "Apply"), or when the damage-type toggle / selected province change. Editing the
@@ -85,13 +89,14 @@ export default function FinalBiDashboard() {
         if (!meta) return;
         let alive = true;
         setLoading(true);
+        setAggError(false);
         const t = setTimeout(() => {
             carService.getBiAgg(appliedFilters, dmgType, provName)
-                .then((res) => { if (!alive) return; setAgg(res.agg); setDistricts(res.districts); setDamage(res.damage); setLoading(false); })
-                .catch(() => { if (alive) { setError(true); setLoading(false); } });
+                .then((res) => { if (!alive) return; setAgg(res.agg); setDistricts(res.districts); setDamage(res.damage); setAggError(false); setLoading(false); })
+                .catch(() => { if (alive) { setAggError(true); setLoading(false); } });
         }, 200);
         return () => { alive = false; clearTimeout(t); };
-    }, [meta, appliedFilters, dmgType, provName]);
+    }, [meta, appliedFilters, dmgType, provName, aggRetry]);
 
     // has the user edited the filter bar without applying yet?
     const dirty = useMemo(() => JSON.stringify(filters) !== JSON.stringify(appliedFilters), [filters, appliedFilters]);
@@ -117,11 +122,21 @@ export default function FinalBiDashboard() {
     const kicker = L('Araç Fiyat Analitiği', 'Car Price Analytics');
     const title = L('Piyasa İstihbarat Raporu', 'Market Intelligence Report');
 
-    if (error) return (
+    if (fatalError || (!agg && aggError)) return (
         <FinalShell active="dashboard" kicker={kicker} title={title}>
             <div className="flex flex-col items-center justify-center gap-3 py-24 text-center text-[#86857e]">
                 <ServerCrash size={40} className="text-rose-500" />
-                <p className="text-sm">{L('Veri yüklenemedi — API sunucusuna ulaşılamadı.', 'Could not load the dataset — the API backend is unreachable.')}</p>
+                <p className="text-sm">{L('Veri yüklenemedi. API sunucusuna ulaşılamadı.', 'Could not load the dataset. The API backend is unreachable.')}</p>
+                <button
+                    type="button"
+                    onClick={() => {
+                        if (fatalError) { setFatalError(false); setMetaRetry((n) => n + 1); }
+                        else { setAggError(false); setAggRetry((n) => n + 1); }
+                    }}
+                    className="mt-1 inline-flex items-center gap-1.5 rounded-[8px] bg-[#047857] px-4 py-2 font-mono text-[12px] font-medium text-white hover:bg-[#036249]"
+                >
+                    <RotateCcw size={13} /> {L('Tekrar dene', 'Retry')}
+                </button>
             </div>
         </FinalShell>
     );
@@ -155,7 +170,7 @@ export default function FinalBiDashboard() {
     const k = agg.kpi;
     const kpiCards = [
         { label: L('Ortalama Fiyat', 'Average Price'), value: priceM(k.avgPrice), icon: Banknote, sub: L('medyan', 'median') + ' ' + priceM(k.medianPrice), chart: <ReactECharts option={sparkOpt(k.priceSpark, GD, true)} style={{ height: 44 }} opts={eOpts} notMerge />, foot: L('yıla göre ort. fiyat', 'avg price by year') },
-        { label: L('Hasarsız Oran', 'Clean Rate'), value: pct(k.cleanPct, 1), icon: ShieldCheck, sub: `${nf(agg.n - k.damagedN)} / ${nf(agg.n)}`, chart: <ReactECharts option={gaugeOpt(k.cleanPct)} style={{ height: 44 }} opts={eOpts} notMerge />, foot: L('ağır hasarsız ilan', 'no-heavy-damage listings') },
+        { label: L('Ağır Hasarsız Oran', 'No Heavy Damage'), value: pct(k.cleanPct, 1), icon: ShieldCheck, sub: `${nf(agg.n - k.damagedN)} / ${nf(agg.n)}`, chart: <ReactECharts option={gaugeOpt(k.cleanPct)} style={{ height: 44 }} opts={eOpts} notMerge />, foot: L('ağır hasar kaydı olmayan ilan', 'listings without heavy damage') },
         { label: L('Medyan KM', 'Median Mileage'), value: nf(k.medianKm), icon: Gauge, sub: `${L('ort. yaş', 'avg age')} ${dec(k.avgAge, 1)}`, chart: <ReactECharts option={sparkOpt(k.kmSpark, G, false)} style={{ height: 44 }} opts={eOpts} notMerge />, foot: L('yıla göre medyan km', 'median km by year') },
     ];
 
@@ -236,7 +251,7 @@ export default function FinalBiDashboard() {
     const dmgImpactOpt = { animation: false,
         grid: { left: 44, right: 12, top: 26, bottom: 24 },
         tooltip: { ...tip, trigger: 'axis', axisPointer: { type: 'shadow' }, valueFormatter: (v: number) => priceM(v) },
-        xAxis: { type: 'category', data: [L('Temiz', 'Clean'), L('Ağır hasarlı', 'Heavy dmg')], ...axisCommon },
+        xAxis: { type: 'category', data: [L('Ağır hasar yok', 'No heavy dmg'), L('Ağır hasarlı', 'Heavy dmg')], ...axisCommon },
         yAxis: { type: 'value', max: (v: { max: number }) => Math.ceil((v.max * 1.18) / 3e5) * 3e5, ...axisCommon, axisLabel: { ...ax, formatter: (v: number) => `${dec(v / 1e6, 1)}M` } },
         series: [{ type: 'bar', barWidth: '46%', itemStyle: { borderRadius: [4, 4, 0, 0] }, label: { show: true, position: 'top', distance: 6, backgroundColor: theme.surface, padding: [2, 5], borderRadius: 3, formatter: (p: any) => priceM(p.value), color: '#86857e', fontFamily: MONO, fontSize: 10 }, data: [{ value: agg.damageImpact.clean, itemStyle: { color: G } }, { value: agg.damageImpact.damaged, itemStyle: { color: '#ef4444' } }] }],
     };
@@ -353,7 +368,7 @@ export default function FinalBiDashboard() {
                         {SEG.map((s, i) => <option key={s} value={i}>{s}</option>)}
                     </select>
                     <select className={selCls} value={filters.damage} onChange={(e) => set({ damage: +e.target.value })}>
-                        <option value={-1}>{L('Hasar: hepsi', 'Damage: any')}</option><option value={0}>{L('Temiz', 'Clean')}</option><option value={1}>{L('Ağır hasarlı', 'Heavy damaged')}</option>
+                        <option value={-1}>{L('Ağır hasar: hepsi', 'Heavy damage: any')}</option><option value={0}>{L('Ağır hasar yok', 'No heavy damage')}</option><option value={1}>{L('Ağır hasarlı', 'Heavy damaged')}</option>
                     </select>
                     <span className="flex items-center gap-1"><span className="font-mono text-[10px] uppercase text-[#9a9a92]">{L('Yıl', 'Year')}</span>
                         <input className={numCls} type="number" placeholder="min" value={numStr.yearMin} onChange={(e) => setNum('yearMin', e.target.value, 1)} />
@@ -382,6 +397,28 @@ export default function FinalBiDashboard() {
                     </span>
                 </div>
             </div>
+
+            {aggError && (
+                <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-[10px] border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-[12px] text-rose-800">
+                    <span>{L('Filtre sonuçları güncellenemedi. Önceki veriler gösteriliyor.', 'Could not refresh filtered results. Showing previous data.')}</span>
+                    <div className="flex items-center gap-2">
+                        <button
+                            type="button"
+                            onClick={() => setAggRetry((n) => n + 1)}
+                            className="inline-flex items-center gap-1 rounded-[6px] bg-rose-700 px-2.5 py-1 font-mono text-[11px] font-medium text-white hover:bg-rose-800"
+                        >
+                            <RotateCcw size={11} /> {L('Tekrar dene', 'Retry')}
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => setAggError(false)}
+                            className="rounded-[6px] px-2 py-1 font-mono text-[11px] text-rose-700 hover:bg-rose-100"
+                        >
+                            {L('Kapat', 'Dismiss')}
+                        </button>
+                    </div>
+                </div>
+            )}
 
             {/* scope chips */}
             <div className="mb-4 flex flex-wrap items-center gap-2">
@@ -554,11 +591,11 @@ export default function FinalBiDashboard() {
                                 <span className="font-mono text-[11px] text-[#86857e]">{L(`${agg.recent.length} / ${nf(agg.n)} gösteriliyor`, `showing ${agg.recent.length} of ${nf(agg.n)}`)}</span>
                             </div>
                             <div className="min-w-[640px]">
-                                <div className="grid rounded-t-[6px] bg-[#1a1a1a]" style={{ gridTemplateColumns: '28px 1fr 1.2fr 44px 84px 66px 90px 72px 92px' }}>
-                                    {[['#', 'left'], [L('Marka', 'Brand'), 'left'], [L('Model', 'Model'), 'left'], [L('Yıl', 'Year'), 'left'], [L('KM', 'Mileage'), 'right'], [L('Yakıt', 'Fuel'), 'left'], [L('İl', 'City'), 'left'], [L('Hasar', 'Damage'), 'center'], [L('Fiyat', 'Price'), 'right']].map(([lb, al], i) => <span key={i} className="px-2 py-2 font-mono text-[9.5px] uppercase tracking-[0.04em] text-[#c9c8c2]" style={{ textAlign: al as any }}>{lb}</span>)}
+                                <div className="grid rounded-t-[6px] bg-[#1a1a1a]" style={{ gridTemplateColumns: '28px 1fr 1.2fr 44px 84px 66px 90px 92px 92px' }}>
+                                    {[['#', 'left'], [L('Marka', 'Brand'), 'left'], [L('Model', 'Model'), 'left'], [L('Yıl', 'Year'), 'left'], [L('KM', 'Mileage'), 'right'], [L('Yakıt', 'Fuel'), 'left'], [L('İl', 'City'), 'left'], [L('Ağır Hasar', 'Heavy Dmg'), 'center'], [L('Fiyat', 'Price'), 'right']].map(([lb, al], i) => <span key={i} className="px-2 py-2 font-mono text-[9.5px] uppercase tracking-[0.04em] text-[#c9c8c2]" style={{ textAlign: al as any }}>{lb}</span>)}
                                 </div>
                                 {agg.recent.map((r, i) => (
-                                    <div key={r.id} className="grid border-b border-[#f0eee9]" style={{ gridTemplateColumns: '28px 1fr 1.2fr 44px 84px 66px 90px 72px 92px', background: i % 2 === 0 ? '#fdfcf9' : '#f7f6f3' }}>
+                                    <div key={r.id} className="grid border-b border-[#f0eee9]" style={{ gridTemplateColumns: '28px 1fr 1.2fr 44px 84px 66px 90px 92px 92px', background: i % 2 === 0 ? '#fdfcf9' : '#f7f6f3' }}>
                                         <span className="px-2 py-[6.5px] font-mono text-[11px] text-[#9a9a92]">{r.id}</span>
                                         <span className="px-2 py-[6.5px] text-[11.5px] font-semibold text-[#1a1a1a]">{r.brand}</span>
                                         <span className="truncate px-2 py-[6.5px] text-[11.5px] text-[#5f5f5a]">{r.model}</span>
@@ -566,7 +603,7 @@ export default function FinalBiDashboard() {
                                         <span className="px-2 py-[6.5px] text-right font-mono text-[11px] tabular-nums text-[#5f5f5a]">{r.km >= 0 ? nf(r.km) : '—'}</span>
                                         <span className="px-2 py-[6.5px] text-[11px] text-[#5f5f5a]">{LBL.label(LBL.fuel, r.fuel, lang)}</span>
                                         <span className="truncate px-2 py-[6.5px] text-[11px] text-[#5f5f5a]">{r.city}</span>
-                                        <span className="px-2 py-[6.5px] text-center"><span className="inline-block rounded-[20px] px-[7px] py-[2px] font-mono text-[9.5px] font-semibold" style={{ color: r.damaged ? '#b91c1c' : '#047857', background: r.damaged ? '#fdecec' : '#e7f3ec' }}>{r.damaged ? L('Hasarlı', 'Damaged') : L('Temiz', 'Clean')}</span></span>
+                                        <span className="px-2 py-[6.5px] text-center"><span title={r.damaged ? L('Ağır hasarlı kayıt', 'Marked heavy damaged') : L('Ağır hasar kaydı yok', 'No heavy-damage record')} className="inline-block rounded-[20px] px-[7px] py-[2px] font-mono text-[9.5px] font-semibold" style={{ color: r.damaged ? '#b91c1c' : '#047857', background: r.damaged ? '#fdecec' : '#e7f3ec' }}>{r.damaged ? L('Ağır hasarlı', 'Heavy dmg') : L('Kayıt yok', 'None')}</span></span>
                                         <span className="px-2 py-[6.5px] text-right font-mono text-[11.5px] font-semibold tabular-nums text-[#1a1a1a]">{priceM(r.price)}</span>
                                     </div>
                                 ))}
@@ -640,8 +677,16 @@ export default function FinalBiDashboard() {
                     {/* heavy-damage price impact (EDA) — damage */}
                     {show('damage') && vis.dmgImpact && (
                         <Card span="col-span-2 md:col-span-6" cls="px-[18px] pb-3 pt-4">
-                            <CTitle t={L('Ağır Hasarın Fiyat Etkisi', 'Heavy-Damage Price Impact')} s={L(`Temiz (${nf(agg.damageImpact.cleanN)}) vs ağır hasarlı (${nf(agg.damageImpact.damagedN)}) ortalama fiyat.`, `Clean (${nf(agg.damageImpact.cleanN)}) vs heavy-damaged (${nf(agg.damageImpact.damagedN)}) average price.`)} />
-                            <div className="mt-2 h-[210px] w-full"><ReactECharts option={dmgImpactOpt} style={{ height: '100%', width: '100%' }} opts={eOpts} notMerge /></div>
+                            <CTitle t={L('Ağır Hasarın Fiyat Etkisi', 'Heavy-Damage Price Impact')} s={L(`Ağır hasar kaydı olmayan (${nf(agg.damageImpact.cleanN)}) ve ağır hasarlı (${nf(agg.damageImpact.damagedN)}) ilan ortalama fiyatı.`, `Average price: no heavy damage (${nf(agg.damageImpact.cleanN)}) vs heavy-damaged (${nf(agg.damageImpact.damagedN)}).`)} />
+                            {agg.damageImpact.cleanN > 0 && agg.damageImpact.damagedN > 0 ? (
+                                <div className="mt-2 h-[210px] w-full"><ReactECharts option={dmgImpactOpt} style={{ height: '100%', width: '100%' }} opts={eOpts} notMerge /></div>
+                            ) : (
+                                <div className="mt-2 flex h-[210px] items-center justify-center px-4 text-center font-mono text-[12px] text-[#86857e]">
+                                    {agg.damageImpact.damagedN === 0
+                                        ? L('Bu filtrede karşılaştırılacak ağır hasarlı ilan yok.', 'No heavy-damaged listings to compare in this filter.')
+                                        : L('Bu filtrede karşılaştırılacak ağır hasarsız ilan yok.', 'No non-heavy-damaged listings to compare in this filter.')}
+                                </div>
+                            )}
                         </Card>
                     )}
                     {/* heavy-damage rate by segment — damage (pairs with the impact card) */}

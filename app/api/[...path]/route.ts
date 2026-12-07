@@ -27,21 +27,48 @@ const API_ORIGIN = (process.env.API_URL || process.env.NEXT_PUBLIC_API_URL || 'h
     .trim()
     .replace(/\/+$/, '');
 
-/** Exact paths and prefixes the site is allowed to reach. Keep in step with lib/services/car-service.ts. */
-const ALLOWED = [
-    'bi/meta',       // dashboard: filter metadata
-    'bi/agg',        // dashboard: aggregates
-    'predict',       // predict page
-] as const;
+/** Exact paths and HTTP methods the site is allowed to reach. Keep in step with lib/services/car-service.ts. */
+const ALLOWED: Record<string, readonly string[]> = {
+    'bi/meta': ['GET'],       // dashboard: filter metadata
+    'bi/agg': ['GET'],        // dashboard: aggregates
+    'predict': ['POST'],      // predict page
+};
 
-const isAllowed = (path: string) => ALLOWED.some((a) => path === a || path.startsWith(a + '/'));
+const UNSAFE_PATH_RE = /(?:%2e|%2f|%5c|\.\.|\\)/i;
+
+function isAllowed(req: NextRequest, path: string[]): string | null {
+    const rawPathname = (() => {
+        try {
+            return new URL(req.url).pathname;
+        } catch {
+            return req.nextUrl.pathname;
+        }
+    })();
+
+    if (UNSAFE_PATH_RE.test(rawPathname) || UNSAFE_PATH_RE.test(req.nextUrl.pathname)) {
+        return null;
+    }
+    if (
+        path.length === 0 ||
+        path.some((seg) => !seg || seg === '.' || seg === '..' || seg.includes('/') || seg.includes('\\'))
+    ) {
+        return null;
+    }
+
+    const rel = path.join('/');
+    const allowedMethods = ALLOWED[rel];
+    if (!allowedMethods || !allowedMethods.includes(req.method)) {
+        return null;
+    }
+    return rel;
+}
 
 // Live data — never cache this route or let it prerender.
 export const dynamic = 'force-dynamic';
 
 async function proxy(req: NextRequest, path: string[]) {
-    const rel = path.join('/');
-    if (!isAllowed(rel)) {
+    const rel = isAllowed(req, path);
+    if (!rel) {
         return NextResponse.json({ detail: 'Not found' }, { status: 404 });
     }
 
