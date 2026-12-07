@@ -10,7 +10,7 @@ import { AppPageHeader } from './AppPageHeader';
 import { SIDEBAR_COLLAPSE_ENABLED } from './features';
 import { useSidebarCollapse } from './SidebarCollapse';
 
-type ActiveKey = 'overview' | 'dashboard' | 'eda' | 'predict' | 'report' | 'report-technical' | 'journal';
+type ActiveKey = 'overview' | 'dashboard' | 'predict' | 'report' | 'report-technical' | 'journal';
 
 export default function FinalShell({
     active, title, kicker, meta, children,
@@ -42,10 +42,6 @@ export default function FinalShell({
     const nav = [
         { key: 'overview', label: t('sb.overview'), icon: Rocket, href: '/projects/car-price' },
         { key: 'dashboard', label: t('sb.dashboard'), icon: LayoutDashboard, href: '/projects/car-price/dashboard' },
-        // EDA tab DEACTIVATED 2026-07-07 (per request): hidden from the sidebar but the
-        // route + component are kept (app/[lang]/projects/car-price/eda + app/_charts/EChartsEdaPlots).
-        // To re-enable, restore this entry + re-import BarChart3.
-        // { key: 'eda', label: t('sb.eda'), icon: BarChart3, href: '/projects/car-price/eda' },
         { key: 'predict', label: t('sb.predict'), icon: BrainCircuit, href: '/projects/car-price/predict' },
         // The two reports the analysis pipeline writes: the decision note holds the project's
         // plain /report address, the technical report sits under it (with SHAP integrated as §5).
@@ -63,7 +59,7 @@ export default function FinalShell({
     // `flat` (mobile drawer): icon + gap + label, left-aligned at the content edge so
     // the brand and icons share one edge. Otherwise (desktop): a fixed 40px icon slot
     // that keeps icons static through the collapse while the label fades.
-    const NavList = ({ onNavigate, mini = false, flat = false }: { onNavigate?: () => void; mini?: boolean; flat?: boolean }) => (
+    const renderNavList = ({ onNavigate, mini = false, flat = false }: { onNavigate?: () => void; mini?: boolean; flat?: boolean }) => (
         <nav className="flex flex-col gap-1 overflow-y-auto overflow-x-hidden min-h-0">
             {nav.map((n) => {
                 const on = n.key === active;
@@ -135,7 +131,7 @@ export default function FinalShell({
                         >
                             <ArrowLeft size={16} className="shrink-0" /> {t('nav.projects')}
                         </Link>
-                        <NavList onNavigate={() => setOpen(false)} flat />
+                        {renderNavList({ onNavigate: () => setOpen(false), flat: true })}
                         <div className="mt-auto pt-6">
                             <LangSwitch />
                         </div>
@@ -167,7 +163,7 @@ export default function FinalShell({
                     {/* Hairline that frames the header zone — fades in only while collapsed. */}
                     <div className="mx-auto my-2 h-px w-8 bg-[#e9e7e2] transition-opacity duration-200 opacity-0 cp-collapsed:opacity-100" />
 
-                    <NavList mini={collapsed} />
+                    {renderNavList({ mini: collapsed })}
 
                     <div className="mt-auto flex flex-col gap-3">
                         <LangSwitch className="cp-collapsed:hidden" />

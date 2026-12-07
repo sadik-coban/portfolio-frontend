@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from 'react';
-import { Car, Zap, Award, AlertTriangle, Loader2 } from 'lucide-react';
+import { Car, Zap, Award, TriangleAlert, LoaderCircle } from 'lucide-react';
 import { carService } from '@/lib/services/car-service';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -269,7 +269,7 @@ export default function FinalPredict() {
                                 <span className="mt-auto flex items-center justify-between gap-2 border-t border-[#ece9e3] pt-2.5 font-mono text-[11px]">
                                     <span className="text-[#86857e]">{L('ilan fiyatı', 'listing')}</span>
                                     <span className="flex items-center gap-1.5 font-semibold tabular-nums text-[#1a1a1a]">
-                                        {on && loading && <Loader2 size={12} className="animate-spin text-[#047857]" />}
+                                        {on && loading && <LoaderCircle size={12} className="animate-spin text-[#047857]" />}
                                         {ex.reference.listing_price.toLocaleString(loc)}
                                     </span>
                                 </span>
@@ -327,7 +327,7 @@ export default function FinalPredict() {
                             <Field label={t('pr.engine')}><Input type="number" value={form.engine_cc_val} onChange={(e) => set({ engine_cc_val: Number(e.target.value) })} className={FIELD} /></Field>
                         </div>
 
-                        <Section title={t('pr.s3')} icon={AlertTriangle} danger />
+                        <Section title={t('pr.s3')} icon={TriangleAlert} danger />
                         <div className="rounded-[14px] bg-amber-500/[0.06] border border-amber-500/20 p-6">
                             {/* Top-down car schematic: tap a panel to cycle its state. This is how a
                                 Turkish listing reports damage, and it's what the model was trained on —
@@ -383,11 +383,11 @@ export default function FinalPredict() {
                         </div>
 
                         <Button onClick={handlePredict} disabled={loading} className="w-full mt-8 h-14 text-lg font-semibold bg-[#047857] hover:bg-[#065f46] text-white rounded-[10px]">
-                            {loading ? <><Loader2 className="animate-spin mr-2 w-5 h-5" /> {t('pr.calculating')}</> : <><Zap className="mr-2 w-5 h-5" /> {t('pr.calculate')}</>}
+                            {loading ? <><LoaderCircle className="animate-spin mr-2 w-5 h-5" /> {t('pr.calculating')}</> : <><Zap className="mr-2 w-5 h-5" /> {t('pr.calculate')}</>}
                         </Button>
                         {error && (
                             <div ref={errorRef} className="mt-4 p-3 bg-[#ef4444]/10 text-[#ef4444] text-sm text-center rounded-xl flex items-center justify-center gap-2">
-                                <AlertTriangle size={16} /> {error}
+                                <TriangleAlert size={16} /> {error}
                             </div>
                         )}
                     </div>

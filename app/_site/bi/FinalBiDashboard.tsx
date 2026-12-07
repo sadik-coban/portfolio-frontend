@@ -3,7 +3,7 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
 import ReactECharts from 'echarts-for-react';
 import * as echarts from 'echarts';
-import { Loader2, ServerCrash, Banknote, ShieldCheck, Gauge, MapPin, Wrench, RotateCcw, Filter } from 'lucide-react';
+import { LoaderCircle, ServerCrash, Banknote, ShieldCheck, Gauge, MapPin, Wrench, RotateCcw, Filter } from 'lucide-react';
 import FinalShell from '../FinalShell';
 import * as LBL from '@/lib/labels';
 import { useLang } from '../i18n';
@@ -65,7 +65,6 @@ export default function FinalBiDashboard() {
     // one-time: metadata + label dicts (dropdowns) + the Turkey geojson (static)
     useEffect(() => {
         let alive = true;
-        setFatalError(false);
         Promise.all([
             carService.getBiMeta(),
             fetch('/geo/turkey-provinces.json').then((r) => r.json()),
@@ -77,6 +76,7 @@ export default function FinalBiDashboard() {
                 setDict(m.dict);
                 setGeoReady(true);
                 setProvName('İstanbul');
+                setFatalError(false);
             })
             .catch(() => alive && setFatalError(true));
         return () => { alive = false; };
@@ -89,7 +89,6 @@ export default function FinalBiDashboard() {
         if (!meta) return;
         let alive = true;
         setLoading(true);
-        setAggError(false);
         const t = setTimeout(() => {
             carService.getBiAgg(appliedFilters, dmgType, provName)
                 .then((res) => { if (!alive) return; setAgg(res.agg); setDistricts(res.districts); setDamage(res.damage); setAggError(false); setLoading(false); })
@@ -142,7 +141,7 @@ export default function FinalBiDashboard() {
     );
     if (!meta || !dict || !agg || !geoReady) return (
         <FinalShell active="dashboard" kicker={kicker} title={title}>
-            <div className="flex items-center justify-center py-24 text-[#86857e]"><Loader2 className="animate-spin" size={28} /></div>
+            <div className="flex items-center justify-center py-24 text-[#86857e]"><LoaderCircle className="animate-spin" size={28} /></div>
         </FinalShell>
     );
 
@@ -383,7 +382,7 @@ export default function FinalBiDashboard() {
                         <input className={numCls} type="number" step="10" placeholder="max" value={numStr.kmMax} onChange={(e) => setNum('kmMax', e.target.value, 1000)} />
                     </span>
                     <span className="ml-auto flex items-center gap-2.5">
-                        {loading && <Loader2 className="animate-spin text-[#86857e]" size={13} />}
+                        {loading && <LoaderCircle className="animate-spin text-[#86857e]" size={13} />}
                         <span className="font-mono text-[12px] text-[#5f5f5a]"><b className="text-[#047857]">{nf(agg.n)}</b> {L('ilan', 'listings')}</span>
                         <button type="button" onClick={applyFilters} disabled={!dirty}
                             className={`flex items-center gap-1.5 rounded-[8px] px-3 py-[6px] font-mono text-[11px] transition-colors ${dirty ? 'bg-[#047857] text-white hover:bg-[#036249]' : 'cursor-default bg-[#eceae4] text-[#b3b2ab]'}`}>

@@ -101,13 +101,6 @@ export const site = {
                 tr: 'Araç fiyatı projesinin canlı piyasa panosu: gerçek ilanlar üzerinde fiyat eğilimleri, marka aralıkları, kilometre yoğunluğu ve hasar analizi.',
             },
         },
-        '/projects/car-price/eda': {
-            title: { en: 'EDA', tr: 'Keşifsel Veri Analizi' },
-            description: {
-                en: 'Exploratory data analysis of the Turkish used-car market: price distributions, correlations, body-type and damage effects.',
-                tr: 'Türkiye ikinci el araç piyasasının keşifsel veri analizi: fiyat dağılımları, korelasyonlar, kasa tipi ve hasar etkileri.',
-            },
-        },
         '/projects/car-price/predict': {
             title: { en: 'Price Prediction', tr: 'Fiyat Tahmini' },
             description: {

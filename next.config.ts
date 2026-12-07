@@ -59,7 +59,8 @@ const withMDX = createMDX({
       // GFM is what turns markdown pipe-tables into <table> — without it the analysis posts'
       // result tables render as literal pipes. Also gives strikethrough and autolinks.
       'remark-gfm',
-      'remark-frontmatter', 'remark-mdx-frontmatter'
+      'remark-frontmatter',
+      ['remark-mdx-frontmatter', { name: 'frontmatter' }],
     ],
     rehypePlugins: [
       [

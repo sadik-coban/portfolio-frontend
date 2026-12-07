@@ -3,7 +3,6 @@ import { notFound } from 'next/navigation';
 import { Inter, Geist_Mono } from "next/font/google";
 import { cn } from "@/lib/utils";
 import "../globals.css";
-import { Providers } from "@/components/providers";
 import { site, personJsonLd } from "@/app/_site/site-config";
 import { LanguageProvider, type Lang } from '@/app/_site/i18n';
 import { ACTIVE_LOCALES } from '@/app/_site/i18n-config';
@@ -102,11 +101,9 @@ export default async function RootLayout({
           dangerouslySetInnerHTML={{ __html: JSON.stringify(personJsonLd()) }}
         />
 
-        <Providers>
-          <main className="relative flex min-h-screen flex-col">
-            <LanguageProvider initialLang={lang as Lang}>{children}</LanguageProvider>
-          </main>
-        </Providers>
+        <main className="relative flex min-h-screen flex-col">
+          <LanguageProvider initialLang={lang as Lang}>{children}</LanguageProvider>
+        </main>
       </body>
     </html>
   );

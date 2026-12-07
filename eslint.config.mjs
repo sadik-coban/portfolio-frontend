@@ -12,6 +12,14 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Non-app / archive / nested backend / generated artifacts:
+    "_archive/**",
+    "api/**",
+    ".venv/**",
+    "playwright-report/**",
+    "test-results/**",
+    "car-price-export/**",
+    "dashboard-ss/**",
   ]),
 ]);
 

@@ -11,7 +11,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     const lastModified = new Date();
     // The closed pages keep their site.pages entries (that is the way back), so they are
     // filtered here instead — a sitemap must not advertise a 404.
-    const HIDDEN_PATHS = new Set(['/about', '/projects/car-price/eda']);
+    const HIDDEN_PATHS = new Set(['/about']);
     const paths = [...Object.keys(site.pages), ...(WRITING_ENABLED ? BLOG_POSTS.map((s) => `/blog/${s}`) : [])]
         .filter((p) => !HIDDEN_PATHS.has(p) && (WRITING_ENABLED || !(p === '/blog' || p.endsWith('/journal'))));
 
