@@ -1,0 +1,160 @@
+# Backblaze disk arızaları: gerçek dünya kısıtları altında kestirimci bakım
+
+Backblaze'in herkese açık Drive Stats verisi bu çalışmada {{meta.scope.n_days|int}} takvim günü ({{meta.scope.min_date|date}} – {{meta.scope.max_date|date}}) ve {{meta.scope.raw_rows|int}} günlük disk kaydı kapsıyor. Analizin konusu veri HDD'leri: {{meta.scope.data_hdd_drive_days|int}} drive-day, {{meta.scope.data_hdd_models|int}} kanonik model, {{meta.scope.data_hdd_brands|int}} marka ve {{meta.scope.failures|int}} arıza satırı.
+
+Bu sayfa bir model vitrini değil. Her bölüm sonucu belirleyen bir kısıtı ele alıyor: nadir ve durağan olmayan taban oran, pek çok arızadan önce sessiz kalan SMART sayaçları, ileriye bakan etiket, alt örneklemenin bozduğu olasılık ölçeği ve sabit bir ekip kapasitesi. Varılan sonuç ölçülü: günde {{topk_explorer[model_id=r2_retrained,k=100,window=all].k|int}} alarmlık bir bütçeyle yeniden eğitilen LightGBM, {{topk_explorer[model_id=r2_retrained,k=100,window=all].n_days|int}} günlük replay'de {{topk_explorer[model_id=r2_retrained,k=100,window=all].n_events|int}} arıza olayından {{topk_explorer[model_id=r2_retrained,k=100,window=all].caught|int}} tanesini önceden işaretledi.
+
+<!-- slot:kpis -->
+
+Sayfadaki her sayı, dondurulmuş veri martlarından ve model metrik dosyasından üretilen JSON'dan okunuyor; metinde elle yazılmış sayı yok.
+
+## Veri tuzakları
+
+Model kurulmadan önce paydanın doğru kurulması gerekiyordu. Aşağıdaki tuzakların her biri atlanırsa sonucu sessizce bozuyor.
+
+| Tuzak | Neden önemli | Ne yapıldı |
+|---|---|---|
+| Boot diskleri | {{meta.scope.boot_rows|int}} satır ve {{meta.scope.boot_models|int}} model, ama {{meta.scope.boot_failures|int}} arıza kaydı; tüm satırların {{meta.derived.boot_share|pct3}} kadarı. Paydada kalırlarsa AFR düşük çıkar. | Elle doğrulanmış model kataloğundaki disk türüyle yalnızca veri HDD'leri alındı. |
+| `pod_slot_num` boşlukları | Arıza günü satırlarının {{meta.notebook_b.pod_slot_null_share_pct.value|pp1}} kadarında boş ({{meta.notebook_b.pod_slot_null_failures.value|int}} / {{meta.scope.failures|int}}). Boot ayrımı için filtre olarak kullanılırsa arızaların çoğu silinir. | Ayrım bu kolonla değil katalogla yapıldı. |
+| Tekrarlanan arıza satırları | {{meta.scope.failures|int}} arıza satırı {{meta.scope.failed_drives|int}} benzersiz diske ait; {{meta.derived.duplicate_failure_rows|int}} satır aynı disklerde tekrar ediyor. | Disk düzeyindeki analizlerde ilk arıza tarihi alındı. |
+| Bozuk yaş sayacı | ST8000DM002 ve ST8000NM0055 modellerinde çalışma saati sayacı güvenilmez. | Bu modeller yaş analizinden çıkarıldı. |
+| Kısmi gün | {{meta.derived.partial_day|date}} tarihinde yalnızca {{meta.derived.partial_day_drives|int}} veri HDD'si görünüyor; günlük medyan {{meta.derived.median_daily_drives|int}}. | Zaman pencereleri satır sayısıyla değil tarih aralığıyla kuruldu. |
+| Aynı modelin iki adı | WUH721816ALE6L4 ve WDC WUH721816ALE6L4 aynı disk modeli. | Kanonik ada birleştirildi: {{meta.scope.data_hdd_raw_models|int}} ham addan {{meta.scope.data_hdd_models|int}} kanonik model. |
+
+## Taban oran durağan değil
+
+AFR, arıza sayısının drive-day'e oranının yıllığa çevrilmiş hali. Filo genelinde AFR {{meta.derived.fleet_afr|pp3}}; kabaca her {{meta.derived.drive_days_per_failure|int}} drive-day'de bir arıza. Bu kadar nadir bir olayda az drive-day'i olan disk modelleri kolayca yanıltır. Bu yüzden her oranın yanında Poisson %95 güven aralığı (küçük sayılarda kesin sınırlar, büyüklerde Byar yaklaşımı) ve bir raporlama eşiği var: en az {{meta.scope.reportable_min_drive_days|int}} drive-day ve dönem sonunda en az {{meta.scope.reportable_min_drives_end|int}} disk.
+
+Model karışımı düzeltildikten sonra bile aylık gözlenen/beklenen arıza oranı (O/E) yerinde durmuyor: {{meta.scope.n_months|int}} ayın {{meta.derived.oe_ci_excludes_one_months|int}} tanesinde %95 aralığı O/E = 1 değerini dışlıyor. Bunlar arasında en uç iki ay:
+
+- {{fleet_monthly[month=2025-12].month|month}}: {{fleet_monthly[month=2025-12].failures|int}} arıza, beklenen {{fleet_monthly[month=2025-12].failures_expected_mix|dec1}}; O/E {{fleet_monthly[month=2025-12].failure_oe|dec3}} (%95 GA {{fleet_monthly[month=2025-12].failure_oe_lo|dec3}} – {{fleet_monthly[month=2025-12].failure_oe_hi|dec3}}).
+- {{fleet_monthly[month=2026-04].month|month}}: {{fleet_monthly[month=2026-04].failures|int}} arıza, beklenen {{fleet_monthly[month=2026-04].failures_expected_mix|dec1}}; O/E {{fleet_monthly[month=2026-04].failure_oe|dec3}} (%95 GA {{fleet_monthly[month=2026-04].failure_oe_lo|dec3}} – {{fleet_monthly[month=2026-04].failure_oe_hi|dec3}}).
+
+{{fleet_monthly[month=2025-12].month|month}} düşüşünün nedeni doğrulanmadı; kayıt ya da disk değişim temposuyla ilgili olması yalnızca bir hipotez. Arızalar toplu geldiği için bağımsızlık varsayan bir ki-kare testi kullanılmadı; aylar yalnızca Poisson bandına göre değerlendirildi. Pratik sonuç: belirli bir dönemin taban oranıyla kalibre edilen bir olasılık sonraki aylarda kayar.
+
+<!-- slot:c1 -->
+
+*Kaynak: fct_daily_model_dc ve ml_drift_monthly martları. Beklenen arıza sayısı, her modelin tüm dönemdeki arıza oranı o ayın model karışımına uygulanarak hesaplandı.*
+
+## Arıza öncesi SMART sinyali ve sayaç tabanlı sinyal tavanı
+
+SMART ham sayaçları disk kötüleştikçe artar; normalize değerler ise üreticinin kendi sağlık skorudur ve yönü terstir. Sayaçlar üreticiye göre var ya da yok. Doluluk SMART 5 için {{meta.notebook_b.smart_fill_5.value|pp2}}, SMART 197 için {{meta.notebook_b.smart_fill_197.value|pp2}}, SMART 198 için {{meta.notebook_b.smart_fill_198.value|pp2}}, SMART 187 için ise yalnızca {{meta.notebook_b.smart_fill_187.value|pp2}}. Eksik değer sıfır demek değil; modelde eksiklik ayrı bir bayrakla taşındı.
+
+Grafik, arızalı diskleri aynı model ve yaş bandından eşleştirilmiş kontrol diskleriyle karşılaştırıyor. Arıza gününde arızalı disklerin {{meta.derived.fail_day_signal_share|pct1}} kadarında ({{meta.derived.fail_day_signal_n_pos|int}} / {{meta.derived.fail_day_signal_n|int}}) kritik sayaçlardan (SMART 5/187/197/198) en az biri sıfırdan büyük; kontrol grubunda bu pay {{smart_signal[kind=trajectory,grp=control,days_before=0].share_pos|pct2}}. Arızalı grubun paydası güne göre değişiyor: her gün yalnızca o gün gözlenen arızalı diskler sayılıyor.
+
+**Sayaç tabanlı sinyal tavanı.** {{meta.scope.failures|int}} arıza satırının {{meta.derived.silent_failure_rows|int}} tanesinde ({{meta.derived.silent_failure_share|pct2}}) disk, arıza gününe kadar (dahil) verideki hiçbir gününde kritik sayaçlardan birini sıfırın üstüne çıkarmadı. Tanım: arıza satırı bazında; diskin veri aralığındaki tüm geçmişi ve arıza günü dahil. Bu arızaları yalnızca sayaçlara bakan hiçbir kural önceden göremez.
+
+Tavan sayaç kuralları için geçerli, modeller için değil. Fold {{meta.split.showcase.fold|int}} test penceresinde R0-seviye kuralı günde yaklaşık {{model_eval[section=operating_points,model_id=r0_level,op_id=rule_any_critical].approx_alarms_per_day|int}} alarmla {{model_eval[section=operating_points,model_id=r0_level,op_id=rule_any_critical].disk_recall_pct|pp2}} disk recall'a ulaşıyor. R2 aynı alarm oranında {{model_eval[section=operating_points,model_id=r2_lgbm,op_id=match_r0_level].disk_recall_pct|pp2}} disk recall'a çıkıyor, ama bu da günde yaklaşık {{model_eval[section=operating_points,model_id=r2_lgbm,op_id=match_r0_level].approx_alarms_per_day|int}} alarm demek. Bu recall değerleri pencere içinde arıza öncesi telemetrisi olan arızalı diskler arasında ölçülüyor: panelde {{meta.panel.positive_disks|int}} pozitif disk var, verideki tüm arızalı diskler ise {{meta.scope.failed_drives|int}}. İşletilebilir bir bütçede recall'u sınırlayan şey sinyal değil bütçe: günde {{topk_explorer[model_id=r2_retrained,k=50,window=all].k|int}} ile {{topk_explorer[model_id=r2_retrained,k=350,window=all].k|int}} alarm arasında yakalanan arıza olayı payı {{topk_explorer[model_id=r2_retrained,k=50,window=all].disk_recall|pct1}} ile {{topk_explorer[model_id=r2_retrained,k=350,window=all].disk_recall|pct1}} arasında kalıyor.
+
+<!-- slot:c2 -->
+
+*Kaynak: mart_smart_trajectory (any_critical metriği, markalar toplanarak) ve mart_smart_flag martları; doluluk oranları SMART referans dokümanından.*
+
+## Etiket, zamansal bölme ve ambargo
+
+Etiket ileriye bakıyor: bir disk-gün satırı, disk sonraki {{meta.label.horizon_days|int}} gün içinde arızalanırsa pozitif (aynı gün sayılmaz) ve arıza günü satırları panelden atıldı. Bu yüzden rastgele bölme geleceği sızdırır: eğitimin son günlerindeki bir satırın etiketi test penceresindeki bir arızadan gelebilir.
+
+Değerlendirme {{meta.derived.n_folds|int}} genişleyen fold ile yapıldı. Her fold'da eğitim penceresi büyüyor, test penceresi eğitimden sonra geliyor ve ikisinin arasında en az {{meta.split.showcase.embargo_days|int}} günlük ambargo var. Gerçek boşluklar {{meta.derived.fold_gap_days_min|int}} ile {{meta.derived.fold_gap_days_max|int}} gün arasında; kod, hiçbir arıza olayının hem eğitimde hem testte görünmediğini assert ediyor.
+
+Vitrin bölmesi Fold {{meta.split.showcase.fold|int}}: iç eğitim {{meta.split.showcase.warmup_start|date}} – {{meta.split.showcase.inner_fit_end|date}}, erken durdurma için doğrulama ayı {{meta.split.showcase.valid_start|month}}, eğitim bitişi {{meta.split.showcase.train_end|date}}, test penceresi {{meta.split.showcase.test_start|date}} – {{meta.split.showcase.test_end|date}} ({{meta.split.showcase_test.n_days|int}} gün, {{meta.split.slices.test.positive_disks|int}} pozitif disk).
+
+<!-- slot:timeline -->
+
+*Kaynak: özellik şeması ve model metrik dosyası (models/v1); fold pencereleri ml_backtest_folds martından.*
+
+## ROC-AUC pohpohlar, PR-AUC gerçeği söyler
+
+Fold {{meta.split.showcase.fold|int}} test penceresinde taban oran {{meta.split.showcase_test.base_rate|pct3}}; rastgele bir sıralamanın PR-AUC'si de yaklaşık bu kadar. Milyonlarca kolay negatif ROC-AUC'yi besliyor. Basit sayaç kuralı R0-seviye ROC-AUC'de {{model_eval[section=ranking,model_id=r0_level].roc_auc|dec4}} alıp trend kuralını ({{model_eval[section=ranking,model_id=r0_trend].roc_auc|dec4}}) geçiyor; PR-AUC'de sıra tersine dönüyor ({{model_eval[section=ranking,model_id=r0_level].pr_auc_pop|dec4}} ve {{model_eval[section=ranking,model_id=r0_trend].pr_auc_pop|dec4}}). ROC-AUC'de LightGBM ({{model_eval[section=ranking,model_id=r2_lgbm].roc_auc|dec4}}) kurala yakın görünürken PR-AUC'de aradaki fark yaklaşık {{meta.derived.pr_auc_r2_over_r0_level|x1}}: {{model_eval[section=ranking,model_id=r2_lgbm].pr_auc_pop|dec4}}. PR-AUC taban orana bağlı olduğu için yanında taban oranın katı da veriliyor: R2 için {{model_eval[section=ranking,model_id=r2_lgbm].pr_auc_over_base|dec1}}.
+
+Bu değerler tek bir fold'dan ve bu fold hem en yüksek taban oranlı hem de en iyi sonucu veren fold. {{meta.derived.n_folds|int}} fold'un tamamında yeniden eğitilen LightGBM'in PR-AUC'si {{meta.derived.pr_auc_retrained_min|dec4}} ile {{meta.derived.pr_auc_retrained_max|dec4}} arasında, ortalaması {{meta.derived.pr_auc_retrained_mean|dec4}}.
+
+Güven aralığı yalnızca PR-AUC için hesaplandı: Fold {{meta.split.showcase.fold|int}} için %95 bootstrap GA {{backtest_folds[model_id=r2_retrained,fold=5].pr_auc_ci_lo|dec4}} – {{backtest_folds[model_id=r2_retrained,fold=5].pr_auc_ci_hi|dec4}} (disk düzeyinde, {{meta.notebook_b.bootstrap_resamples.value|int}} yeniden örnekleme). Tüm metrikler negatif satırlara {{meta.derived.neg_weight|int}} ağırlık verilerek popülasyon düzeyinde hesaplandı. Örneklenmiş eğitim panelinde ölçülen PR-AUC popülasyonu temsil etmediği için burada yer almıyor.
+
+<!-- slot:c3 -->
+
+*Kaynak: model metrik dosyası (models/v1, Fold {{meta.split.showcase.fold|int}} test, popülasyon ağırlıklı) ve ml_backtest_folds martı.*
+
+## Alt örnekleme olasılığı şişirir
+
+Eğitim panelinde tüm pozitif satırlar ve negatiflerin yalnızca {{meta.label.neg_sample_rate|pct0}} kadarı tutuldu: {{meta.panel.rows|int}} satır, bunların {{meta.panel.positive_rows|int}} tanesi pozitif. Model bu örneklenmiş dünyada olasılık öğrendiği için ham çıktının ortalaması gözlenen oranın {{model_eval[section=calibration,variant_id=raw_sampled].pred_obs_ratio|dec3}} katı çıkıyor.
+
+Örnekleme oranı bilindiği için düzeltme kapalı formül: Dal Pozzolo prior düzeltmesi, β = {{meta.label.neg_sample_rate|dec2}} ile `p = β·p_s / (β·p_s − p_s + 1)`. Bu adımdan sonra tahmin/gözlenen oranı {{model_eval[section=calibration,variant_id=prior_corrected].pred_obs_ratio|dec3}}. Üstüne eklenen izotonik adım Fold {{meta.split.showcase.fold|int}} test penceresinde ECE'yi hafifçe kötüleştiriyor ({{model_eval[section=calibration,variant_id=prior_corrected].ece_log|dec6}} değerinden {{model_eval[section=calibration,variant_id=prior_isotonic].ece_log|dec6}} değerine); asıl işi formül yapıyor. Bu izotonik kalibratör {{meta.split.showcase.valid_start|month}} doğrulama ayında fit edilip test penceresinde ölçüldü, yani örneklem dışı. Diske yazılan final kalibratör ise test penceresinde fit edildi; onun kalibrasyonu örneklem dışında hiç ölçülmedi.
+
+Bu yüzden modelin çıktısı, alt örnekleme için düzeltilmiş ve kalibre edildiği dönemin taban oranını izleyen bir olasılık olarak okunmalı. Fold'lar arasında izotonik tahmin/gözlenen oranı {{meta.derived.pred_obs_iso_retrained_min|dec2}} ile {{meta.derived.pred_obs_iso_retrained_max|dec2}} arasında oynuyor, çünkü taban oranın kendisi aydan aya değişiyor. Bu nedenle karar mutlak bir olasılık eşiğine değil Top-K sıralamasına bağlandı.
+
+<!-- slot:c4 -->
+
+*Kaynak: model metrik dosyası (models/v1, Fold {{meta.split.showcase.fold|int}} test) ve ml_backtest_folds martı.*
+
+## Alarm bütçesi: Top-K ve maliyet oranı
+
+Ekip kapasitesi sabit: her gün yalnızca en riskli K diske bakılabiliyor. Bu yüzden sabit bir olasılık eşiği yerine her gün tam K alarm üretiliyor; sabit bir eşik, rejim değiştikçe alarm sayısını oynatır.
+
+Önce tek pencere. Fold {{meta.split.showcase.fold|int}} test penceresinde R0-seviye kuralının alarm günlerindeki kesinliği {{model_eval[section=operating_points,model_id=r0_level,op_id=rule_any_critical].precision_pct|pp2}}. Aynı noktada disk recall {{model_eval[section=operating_points,model_id=r0_level,op_id=rule_any_critical].disk_recall_pct|pp2}}, ama bunun bedeli günde yaklaşık {{model_eval[section=operating_points,model_id=r0_level,op_id=rule_any_critical].approx_alarms_per_day|int}} alarm. Bütçe küçüldükçe kesinlik artıyor, recall düşüyor: R2 günde yaklaşık {{model_eval[section=operating_points,model_id=r2_lgbm,op_id=budget_100].approx_alarms_per_day|int}} alarmda alarm günlerinin {{model_eval[section=operating_points,model_id=r2_lgbm,op_id=budget_100].precision_pct|pp1}} kadarında haklı. Aynı bütçede disk recall {{model_eval[section=operating_points,model_id=r2_lgbm,op_id=budget_100].disk_recall_pct|pp2}}. Günde yaklaşık {{model_eval[section=operating_points,model_id=r1_logreg,op_id=budget_50].approx_alarms_per_day|int}} alarmlık bütçede R1'in kesinliği R2'ninkinden biraz yüksek görünüyor; bu fark az sayıda ağırlıklı satıra dayanıyor ve gürültü olarak okunmalı.
+
+<!-- slot:c5 -->
+
+*Kaynak: Fold {{meta.split.showcase.fold|int}}, tek pencere; havuzlanmış tek eşik ve ağırlıklı satırlar (models/v1 metrik dosyası). Aşağıdaki kaşif farklı bir tanım kullanıyor; iki kaynak aynı tabloda karıştırılmıyor.*
+
+Kaşif ise tüm pencerelerde koşulan replay'i kullanıyor: tüm filo, örnekleme yok, {{backtest_folds[model_id=r2_retrained,fold=1].test_start|date}} – {{backtest_folds[model_id=r2_retrained,fold=5].test_end|date}} arasında {{topk_explorer[model_id=r2_retrained,k=100,window=all].n_days|int}} gün ve {{topk_explorer[model_id=r2_retrained,k=100,window=all].n_events|int}} arıza olayı. Her gün skoru en yüksek K disk alarm alıyor; aynı diske art arda verilen alarmlar tek bilet sayılıyor.
+
+Günde {{topk_explorer[model_id=r2_retrained,k=100,window=all].k|int}} alarm yuvası bu sürede {{topk_explorer[model_id=r2_retrained,k=100,window=all].n_episodes|int}} bilet üretti ve doğru çıkan biletlerin payı {{topk_explorer[model_id=r2_retrained,k=100,window=all].ticket_precision|pct1}}. Bu, her gün K disk değiştirmek demek değil. Aynı bütçede {{topk_explorer[model_id=r2_retrained,k=100,window=all].n_events|int}} arıza olayından {{topk_explorer[model_id=r2_retrained,k=100,window=all].caught|int}} tanesi yakalandı ({{topk_explorer[model_id=r2_retrained,k=100,window=all].disk_recall|pct1}}). Alarm günlerinin kesinliği ayrı bir ölçü: {{topk_explorer[model_id=r2_retrained,k=100,window=all].alarm_precision|pct2}}, yani taban orana göre yaklaşık {{topk_explorer[model_id=r2_retrained,k=100,window=all].alarm_lift|x1}} lift. Medyan öncülük süresi ({{topk_explorer[model_id=r2_retrained,k=100,window=all].median_lead_days|int}} gün) yalnızca yakalanan arızalarda ölçülüyor ve etiket gereği {{meta.label.horizon_days|int}} günle sınırlı; öngörü gücü göstergesi değil.
+
+Maliyet hesabında yanlış alarm maliyetin birimi ve r, kaçırılan bir arızanın yanlış alarma göre kaç kat pahalı olduğunu gösteriyor: `net = caught × (r − 1) − fp_episodes` ve başabaş oranı `r* = 1 + fp_episodes / caught`. Bu bütçede r* = {{topk_explorer[model_id=r2_retrained,k=100,window=all].break_even_ratio|dec2}}: kaçırılan arıza yanlış alarma göre bundan daha pahalıysa model kâra geçer. r = {{meta.explorer.r_default|int}} için net tasarruf {{topk_explorer[model_id=r2_retrained,k=100,window=all].net_savings_r10|int}} birim.
+
+Bütçe büyüdükçe recall artıyor, kesinlik düşüyor: K = {{topk_explorer[model_id=r2_retrained,k=50,window=all].k|int}} ile K = {{topk_explorer[model_id=r2_retrained,k=350,window=all].k|int}} arasında yakalanan olay payı {{topk_explorer[model_id=r2_retrained,k=50,window=all].disk_recall|pct1}} değerinden {{topk_explorer[model_id=r2_retrained,k=350,window=all].disk_recall|pct1}} değerine çıkarken alarm kesinliği {{topk_explorer[model_id=r2_retrained,k=50,window=all].alarm_precision|pct2}} değerinden {{topk_explorer[model_id=r2_retrained,k=350,window=all].alarm_precision|pct2}} değerine iniyor.
+
+Kaşifin bilinçli sınırları var. K kaydırıcısı yalnızca replay'in koşulduğu duraklarda çalışıyor ({{meta.explorer.k_stops.0|int}}, {{meta.explorer.k_stops.1|int}}, {{meta.explorer.k_stops.2|int}}); sürekli bir K eğrisi hiçbir martta yok ve onu üretmek bitmiş analizi yeniden koşmak demek. Fold satırları da toplanamaz: sınırdaki bir arıza olayı komşu pencerelerin her birinde ayrı ayrı sayılabiliyor. Fold'ların olay toplamı {{meta.derived.fold_events_sum|int}}, tüm pencerelerin birlikte olay sayısı ise {{topk_explorer[model_id=r2_retrained,k=100,window=all].n_events|int}}. Bu yüzden kaşifteki "Tümü" seçeneği fold'lardan türetilmiyor, kendi satırını okuyor.
+
+<!-- slot:explorer -->
+
+*Kaynak: {{meta.derived.n_folds|int}} pencere replay (ml_backtest_folds martı, Top-K replay katmanı).*
+
+## Walk-forward backtest ve drift
+
+Statik model: ilk fold'da eğitilen model dondurulup her pencerede kullanılıyor. Yeniden eğitilen model: her fold'da genişleyen pencereyle baştan eğitiliyor. Ortalama PR-AUC statik modelde {{meta.derived.pr_auc_static_mean|dec4}}, yeniden eğitilen modelde {{meta.derived.pr_auc_retrained_mean|dec4}}.
+
+İlk fold'da statik ve yeniden eğitilen model aynı olduğu için fark tanım gereği sıfır. Kalan {{meta.derived.retrain_folds_compared|int}} fold'un {{meta.derived.retrain_folds_won|int}} tanesinde yeniden eğitim %95 GA'ya göre anlamlı biçimde kazandırıyor; ortalama fark {{meta.derived.retrain_delta_mean|dec4}}. İstisna Fold {{meta.derived.retrain_loss_fold|int}}: fark {{backtest_folds[model_id=r2_retrained,fold=4].delta_pr_auc_vs_static|dec4}} (%95 GA {{backtest_folds[model_id=r2_retrained,fold=4].delta_ci_lo|dec4}} – {{backtest_folds[model_id=r2_retrained,fold=4].delta_ci_hi|dec4}}). Bu fold'un doğrulama ayı {{meta.derived.retrain_loss_fold_valid_month|month}}, yani O/E'nin en düşük olduğu ay; erken durdurma {{meta.derived.retrain_loss_fold_best_rounds|int}} turda kaldı (statik modelde {{meta.derived.static_best_rounds|int}} tur).
+
+Dürüst sonuç: yeniden eğitim ortalamada küçük bir kazanç sağlıyor ve anormal bir doğrulama ayı bunu tersine çevirebiliyor. Bu, statik modelin çöktüğü anlamına gelmiyor; performans rejimle birlikte oynuyor. Aylık Precision@K ortalaması (K = {{topk_explorer[model_id=r2_retrained,k=100,window=all].k|int}}): yeniden eğitilen modelde {{meta.derived.p_at_100_mean_retrained|pct1}}, statik modelde {{meta.derived.p_at_100_mean_static|pct1}}, R0 kuralında {{meta.derived.p_at_100_mean_r0|pct1}}.
+
+<!-- slot:c6 -->
+
+*Kaynak: ml_backtest_folds martı (sıralama ve kalibrasyon katmanı); aralıklar disk düzeyinde bootstrap ile.*
+
+Filo da değişiyor. ≥{{meta.derived.large_capacity_tb|int}} TB disklerin drive-day payı {{meta.derived.share_ge20tb_first_month|month}} itibarıyla {{meta.derived.share_ge20tb_first|pct1}}, {{meta.derived.share_ge20tb_last_month|month}} itibarıyla {{meta.derived.share_ge20tb_last|pct1}}. Sabit bir Top-K eşiği kullanılsaydı {{meta.derived.alarm_load_ratio_top100_max_month|month}} ayında aylık alarm yükü bütçenin {{meta.derived.alarm_load_ratio_top100_max|dec2}} katına çıkacaktı.
+
+Etiket {{meta.label.horizon_days|int}} gün gecikmeli geldiği için izleme anlık ve gecikmeli katmanlara ayrılmalı. Anlık katmanda kapasite ve model karışımı ile sabit eşikteki alarm yükü izlenir; gecikmeli katmanda aylık O/E (Poisson aralığıyla) ve Precision@K. Yeniden eğitimden önce doğrulama ayının anormal olup olmadığına bakılmalı.
+
+*Kaynak: ml_drift_monthly martı.*
+
+## Sınırlar ve neyi farklı yapardım
+
+- Hiperparametre araması yapılmadı. Parametreler sabit, tur sayısı erken durdurmadan geliyor (final modelde {{meta.final_model.best_rounds|int}} tur).
+- Güven aralığı yalnızca PR-AUC için var. Diğer metriklerde mutlak sayılar yanlarında veriliyor; örneğin yakalanan olaylar {{topk_explorer[model_id=r2_retrained,k=100,window=all].caught|int}} / {{topk_explorer[model_id=r2_retrained,k=100,window=all].n_events|int}}.
+- K eğrisi sürekli değil; replay yalnızca kaşifteki duraklarda koşuldu.
+- Anlık görüntü gününe ait canlı skorların etiketi henüz oluşmadı; bu sayfada kullanılmadı.
+- SHAP'ta en büyük katkı model kimliğinden (canonical_model) geliyor. Bu bir mekanizma değil, model bazlı taban riskin vekili; değerler örneklenmiş log-odds ölçeğinde ve Fold {{meta.split.showcase.fold|int}} modelinden, final modelden değil.
+- Sağkalım eğrileri, konum sıcak noktaları ve çoklu test düzeltmeleri bu sayfaya alınmadı; yaşa bağlı risk için yaş bandına göre AFR aynı hikayeyi anlatıyor.
+
+Neyi farklı yapardım:
+
+- Replay'i daha sık bir K ızgarasında koşup sürekli bir bütçe eğrisi çıkarırdım.
+- Kesinlik ve recall için de bootstrap aralıkları eklerdim.
+- Kalibratörü ayrı bir pencerede fit edip başka bir pencerede raporlardım.
+- Maliyet oranını sahadan, gerçek değişim ve kesinti maliyetleriyle alırdım.
+
+## Yeniden üretilebilirlik ve yapay zeka beyanı
+
+Girdiler dondurulmuş: SHA-256 özetleri manifestte kayıtlı {{meta.scope.n_marts|int}} Parquet martı ile models/v1 altındaki metrik ve özellik şeması dosyaları. Bu sayfanın verisini üreten betik önce mart sözleşmesini doğruluyor, sonra JSON dosyalarını üretiyor. Satır sayıları, toplamlar, oran kimlikleri ve plan tablosundaki replay satırları assert ile denetleniyor; biri tutmazsa hiçbir dosya yazılmıyor. Çalışmanın sonunda sözleşme yeniden doğrulanıyor ve girdilerin SHA-256 özetlerinin değişmediği kontrol ediliyor. Metindeki her sayı bu JSON dosyalarından render ediliyor.
+
+Yeniden üretmek için:
+
+```
+.venv\Scripts\python.exe scripts\mart_contracts.py --validate
+.venv\Scripts\python.exe scripts\export_site_json.py --check
+```
+
+> **TASLAK: yayından önce yazar tarafından gözden geçirilecek.** Hangi kontrollerin bizzat yapıldığını yalnızca yazar doğrulayabilir. Bu bölüm main dalına birleştirilmeden önce yazar tarafından düzenlenmeli; aşağıdaki metin bir öneridir.
+
+Kodun büyük kısmını yapay zeka yardımıyla yazdım ve bunu açıkça belirtiyorum. Benim işim hangi sayının yayınlanabilir olduğuna karar vermekti: plan dokümanındaki sayıları dondurulmuş dosyalarla karşılaştırdım ve tutmayanları (boot satır sayısı, aylık O/E değerleri, PSI) düzelttim ya da çıkardım. Prior düzeltmesi, net tasarruf ve başabaş formüllerini elle türetebilirim. İddia etmediklerim de belli: hiperparametre araması yok, canlı skorlar etiketsiz, güven aralığı yalnızca PR-AUC'de var.

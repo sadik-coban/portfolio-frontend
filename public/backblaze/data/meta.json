@@ -1,0 +1,517 @@
+{
+ "meta": {
+  "source": [
+   "data/marts/_manifest.json",
+   "scripts/mart_contracts.py",
+   "models/v1/metrics.json",
+   "models/v1/feature_schema.json",
+   "seeds/model_catalog.csv",
+   "data/marts/fct_daily_model_dc.parquet",
+   "data/marts/ml_drift_monthly.parquet",
+   "data/marts/mart_smart_flag.parquet",
+   "data/marts/mart_smart_trajectory.parquet",
+   "data/marts/ml_backtest_folds.parquet",
+   "notebooks/01_eda.ipynb",
+   "notebooks/04_backtest_and_drift.ipynb",
+   "docs/smart_reference.md",
+   "dashboard/core/stats.py"
+  ],
+  "sha256": {
+   "data/marts/_manifest.json": "400fffe5e7dfb0781762f4dd1176898ea1a4e8ac3e4e8d9a7c47b49dcee45b22",
+   "scripts/mart_contracts.py": "da43ef0e08473bc34ab587a1cc0374771538451cddc9330d44407d6e38aa2ae2",
+   "models/v1/metrics.json": "9b843fd4f5dd40d4cfa3f7a5c50f21231b5b8ec65c2cbcc518e70c9b5bed65c5",
+   "models/v1/feature_schema.json": "b6a2f3612b73c1de8e79660b64810968eecab5f286de14f0243ef27639af6e5e",
+   "seeds/model_catalog.csv": "195c5c6e26859ade7533d4332951fbe05939221444f316b47275bbad135e23da",
+   "data/marts/fct_daily_model_dc.parquet": "53095e77054dee19da4c7b36a95897eb6113ce98c5a0a6f7f4d7adfa48072f2d",
+   "data/marts/ml_drift_monthly.parquet": "3aa625f1faf3dd7c096cb07d60603506e6d5efe38d55bdb92b45fd1dd3e9bd2d",
+   "data/marts/mart_smart_flag.parquet": "57ee74b87a1ed64ebe70e70caacc607feaa0b39d7cb1257eb12603551d86144d",
+   "data/marts/mart_smart_trajectory.parquet": "704787110f87c008a9e6cb780ba51b0f89614348d1f7f0a7eadb003be0677fbb",
+   "data/marts/ml_backtest_folds.parquet": "3356b7c555a4f3a3b3ec7f2e6e2fd88dc252d1b5f838bb77de10594a53678fe9",
+   "notebooks/01_eda.ipynb": "0a74d967f8010ec3c79d5da65b8b4f85102fdae357e505ec17c818d531784ce9",
+   "notebooks/04_backtest_and_drift.ipynb": "e1123da7c3cfc07b6cbf2cdf830a7dd7c972f3e5ca7504f1368cbc667cf84b57",
+   "docs/smart_reference.md": "3ecfb9ba5b041794d1352b04a3ccd0ca72cc7802ef626b085c80a7d5ecef8718",
+   "dashboard/core/stats.py": "438c0938d8e718fc3af6bbf38e5bedba1575866c33ca3f6e1fa4909f93d0d03f"
+  },
+  "generated_at": "2026-12-08T06:56:46Z"
+ },
+ "rows": [
+  {
+   "scope": {
+    "raw_rows": 179959674,
+    "min_date": "2025-01-01",
+    "max_date": "2026-06-30",
+    "n_days": 546,
+    "n_months": 18,
+    "data_hdd_drive_days": 177793583,
+    "data_hdd_raw_models": 54,
+    "data_hdd_models": 53,
+    "data_hdd_brands": 4,
+    "failures": 6879,
+    "failed_drives": 6861,
+    "boot_rows": 2166091,
+    "boot_ssd_rows": 1846620,
+    "boot_hdd_rows": 319471,
+    "boot_models": 31,
+    "boot_failures": 0,
+    "canonical_models_total": 84,
+    "datacenters": 6,
+    "data_hdd_vaults": 319,
+    "data_hdd_pods": 6340,
+    "all_drives_vaults": 320,
+    "all_drives_pods": 6341,
+    "failures_dec_2025": 152,
+    "failures_apr_2026": 660,
+    "age_unreliable_models": [
+     "ST8000DM002",
+     "ST8000NM0055"
+    ],
+    "model_alias": {
+     "raw": "WUH721816ALE6L4",
+     "canonical": "WDC WUH721816ALE6L4"
+    },
+    "reportable_min_drive_days": 10000,
+    "reportable_min_drives_end": 60,
+    "critical_smart_ids": [
+     5,
+     187,
+     197,
+     198
+    ],
+    "n_marts": 11,
+    "contract_version": "1.0.0"
+   },
+   "panel": {
+    "rows": 3329685,
+    "positive_rows": 165559,
+    "positive_disks": 6449,
+    "population_drive_days": 158235335
+   },
+   "split": {
+    "showcase": {
+     "fold": 5,
+     "warmup_start": "2025-01-31",
+     "inner_fit_end": "2025-12-31",
+     "valid_start": "2026-02-01",
+     "valid_end": "2026-02-28",
+     "train_end": "2026-02-28",
+     "test_start": "2026-04-01",
+     "test_end": "2026-05-31",
+     "embargo_days": 30,
+     "label_cutoff": "2026-05-31"
+    },
+    "showcase_test": {
+     "n_days": 61,
+     "base_rate": 0.0012534011555221647
+    },
+    "slices": {
+     "inner_fit": {
+      "label_tr": "İç eğitim (fit)",
+      "start": "2025-01-31",
+      "end": "2025-12-31",
+      "panel_rows": 2247144,
+      "positive_rows": 109234,
+      "positive_disks": 4194,
+      "weighted_drive_days": 107004734.0,
+      "base_rate_pct": 0.1021
+     },
+     "valid": {
+      "label_tr": "Validasyon",
+      "start": "2026-02-01",
+      "end": "2026-02-28",
+      "panel_rows": 195657,
+      "positive_rows": 8809,
+      "positive_disks": 637,
+      "weighted_drive_days": 9351209.0,
+      "base_rate_pct": 0.0942
+     },
+     "train": {
+      "label_tr": "Fold 5 Eğitim (Train)",
+      "start": "2025-01-31",
+      "end": "2026-02-28",
+      "panel_rows": 2658534,
+      "positive_rows": 127356,
+      "positive_disks": 4898,
+      "weighted_drive_days": 126686256.0,
+      "base_rate_pct": 0.1005
+     },
+     "test": {
+      "label_tr": "Fold 5 Test",
+      "start": "2026-04-01",
+      "end": "2026-05-31",
+      "panel_rows": 449209,
+      "positive_rows": 26523,
+      "positive_disks": 1479,
+      "weighted_drive_days": 21160823.0,
+      "base_rate_pct": 0.1253
+     }
+    }
+   },
+   "final_model": {
+    "train_rows": 3329685,
+    "train_positive_rows": 165559,
+    "train_start": "2025-01-31",
+    "train_end": "2026-05-31",
+    "calibrator_rows": 449209,
+    "best_rounds": 227
+   },
+   "label": {
+    "horizon_days": 30,
+    "neg_sample_rate": 0.02
+   },
+   "explorer": {
+    "k_stops": [
+     50,
+     100,
+     350
+    ],
+    "k_default": 100,
+    "r_min": 1,
+    "r_max": 100,
+    "r_default": 10,
+    "r_saved": [
+     5,
+     10,
+     20
+    ],
+    "c_fp": 1,
+    "model_ids": [
+     "r2_retrained",
+     "r2_static",
+     "r0_composite"
+    ],
+    "model_default": "r2_retrained",
+    "windows": [
+     "all",
+     "fold1",
+     "fold2",
+     "fold3",
+     "fold4",
+     "fold5"
+    ],
+    "window_default": "all"
+   },
+   "derived": {
+    "fleet_afr": 1.41222,
+    "fleet_afr_lo": 1.37904,
+    "fleet_afr_hi": 1.44599,
+    "drive_days_per_failure": 25845.8,
+    "boot_share": 0.0120365,
+    "duplicate_failure_rows": 18,
+    "failures_with_signal_ever": 5414,
+    "silent_failure_rows": 1465,
+    "silent_failure_share": 0.212967,
+    "signal_ever_share": 0.787033,
+    "fail_day_signal_n": 6861,
+    "fail_day_signal_n_pos": 5335,
+    "fail_day_signal_share": 0.777583,
+    "partial_day": "2025-05-12",
+    "partial_day_drives": 243019,
+    "median_daily_drives": 326353,
+    "oe_ci_excludes_one_months": 10,
+    "oe_extreme_months": [
+     "2025-12",
+     "2026-04"
+    ],
+    "n_folds": 5,
+    "pr_auc_static_mean": 0.106018,
+    "pr_auc_static_min": 0.0709562,
+    "pr_auc_static_max": 0.143583,
+    "pr_auc_retrained_mean": 0.11263,
+    "pr_auc_retrained_min": 0.0810478,
+    "pr_auc_retrained_max": 0.162392,
+    "pr_auc_r2_over_r0_level": 6.3937,
+    "retrain_folds_compared": 4,
+    "retrain_folds_won": 3,
+    "retrain_won_folds": [
+     2,
+     3,
+     5
+    ],
+    "retrain_lost_folds": [
+     4
+    ],
+    "retrain_loss_fold": 4,
+    "retrain_loss_fold_valid_month": "2025-12",
+    "retrain_loss_fold_best_rounds": 17,
+    "retrain_delta_mean": 0.00826497,
+    "static_best_rounds": 95,
+    "fold_best_rounds_retrained": [
+     95,
+     231,
+     99,
+     17,
+     227
+    ],
+    "fold_best_rounds_static": [
+     95,
+     95,
+     95,
+     95,
+     95
+    ],
+    "fold_gap_days": [
+     31,
+     30,
+     30,
+     31,
+     31
+    ],
+    "fold_gap_days_min": 30,
+    "fold_gap_days_max": 31,
+    "pred_obs_iso_retrained_min": 0.374719,
+    "pred_obs_iso_retrained_max": 1.75584,
+    "p_at_100_mean_retrained": 0.294647,
+    "p_at_100_mean_static": 0.269901,
+    "p_at_100_mean_r0": 0.179676,
+    "p_at_100_months": 10,
+    "alarm_load_ratio_top100_max": 1.98033,
+    "alarm_load_ratio_top100_max_month": "2026-04",
+    "large_capacity_tb": 20,
+    "share_ge20tb_first": 0.12354,
+    "share_ge20tb_first_month": "2025-01",
+    "share_ge20tb_last": 0.274104,
+    "share_ge20tb_last_month": "2026-06",
+    "neg_weight": 50,
+    "fold_events_sum": 5710
+   },
+   "notebook_b": {
+    "pod_slot_null_failures": {
+     "value": 5192,
+     "source": "notebooks/01_eda.ipynb#cell=9:output"
+    },
+    "pod_slot_null_share_pct": {
+     "value": 75.48,
+     "source": "notebooks/01_eda.ipynb#cell=9:output"
+    },
+    "nb01_silent_failure_drives": {
+     "value": 1457,
+     "source": "notebooks/01_eda.ipynb#cell=27:output"
+    },
+    "nb01_failed_drives": {
+     "value": 6861,
+     "source": "notebooks/01_eda.ipynb#cell=27:output"
+    },
+    "nb01_silent_failure_share_pct": {
+     "value": 21.24,
+     "source": "notebooks/01_eda.ipynb#cell=27:output"
+    },
+    "smart_fill_5": {
+     "value": 99.31,
+     "source": "docs/smart_reference.md:25"
+    },
+    "smart_fill_187": {
+     "value": 33.83,
+     "source": "docs/smart_reference.md:44"
+    },
+    "smart_fill_197": {
+     "value": 97.4,
+     "source": "docs/smart_reference.md:38"
+    },
+    "smart_fill_198": {
+     "value": 99.21,
+     "source": "docs/smart_reference.md:32"
+    },
+    "bootstrap_resamples": {
+     "value": 200,
+     "source": "notebooks/04_backtest_and_drift.ipynb#cell=10:output"
+    }
+   },
+   "kpis": [
+    {
+     "id": "data_hdd_drive_days",
+     "token": "{{meta.scope.data_hdd_drive_days|int}}",
+     "label": {
+      "tr": "veri HDD drive-day",
+      "en": "data-HDD drive-days"
+     }
+    },
+    {
+     "id": "failures",
+     "token": "{{meta.scope.failures|int}}",
+     "label": {
+      "tr": "arıza satırı ({{meta.scope.failed_drives|int}} benzersiz disk)",
+      "en": "failure records ({{meta.scope.failed_drives|int}} unique drives)"
+     }
+    },
+    {
+     "id": "silent_failure_share",
+     "token": "{{meta.derived.silent_failure_share|pct2}}",
+     "label": {
+      "tr": "hiçbir kritik SMART sayacında sinyal vermeden arızalanan",
+      "en": "failed without any critical SMART counter signal"
+     }
+    },
+    {
+     "id": "events_caught_share",
+     "token": "{{topk_explorer[model_id=r2_retrained,k=100,window=all].disk_recall|pct1}}",
+     "label": {
+      "tr": "yakalanan arıza olayı, günde {{topk_explorer[model_id=r2_retrained,k=100,window=all].k|int}} alarmlık bütçeyle",
+      "en": "of failure events caught at a budget of {{topk_explorer[model_id=r2_retrained,k=100,window=all].k|int}} alarms per day"
+     }
+    }
+   ],
+   "labels": {
+    "model_id": {
+     "r0_level": {
+      "tr": "R0-seviye (kural)",
+      "en": "R0-level (rule)"
+     },
+     "r0_trend": {
+      "tr": "R0-trend (kural)",
+      "en": "R0-trend (rule)"
+     },
+     "r1_logreg": {
+      "tr": "R1 Lojistik Regresyon",
+      "en": "R1 logistic regression"
+     },
+     "r2_lgbm": {
+      "tr": "R2 LightGBM",
+      "en": "R2 LightGBM"
+     },
+     "r0_composite": {
+      "tr": "R0 kural (bileşik)",
+      "en": "R0 rule (composite)"
+     },
+     "r2_static": {
+      "tr": "R2 Statik",
+      "en": "R2 Static"
+     },
+     "r2_retrained": {
+      "tr": "R2 Yeniden eğitilen",
+      "en": "R2 Retrained"
+     }
+    },
+    "op_id": {
+     "rule_any_critical": {
+      "tr": "kural: herhangi kritik sayaç > 0",
+      "en": "rule: any critical counter > 0"
+     },
+     "rule_trend_7d": {
+      "tr": "kural: herhangi kritik 7g delta > 0",
+      "en": "rule: any critical 7-day delta > 0"
+     },
+     "match_r0_level": {
+      "tr": "R0-seviye ile aynı alarm oranı",
+      "en": "same alarm rate as R0-level"
+     },
+     "match_r0_trend": {
+      "tr": "R0-trend ile aynı alarm oranı",
+      "en": "same alarm rate as R0-trend"
+     },
+     "budget_50": {
+      "tr": "~50 alarm/gün bütçesi",
+      "en": "~50 alarms/day budget"
+     },
+     "budget_100": {
+      "tr": "~100 alarm/gün bütçesi",
+      "en": "~100 alarms/day budget"
+     },
+     "budget_350": {
+      "tr": "~350 alarm/gün bütçesi",
+      "en": "~350 alarms/day budget"
+     },
+     "budget_1000": {
+      "tr": "~1.000 alarm/gün bütçesi",
+      "en": "~1,000 alarms/day budget"
+     }
+    },
+    "variant_id": {
+     "raw_sampled": {
+      "tr": "Ham çıktı (örneklenmiş prior)",
+      "en": "Raw output (sampled prior)"
+     },
+     "prior_corrected": {
+      "tr": "Dal Pozzolo prior düzeltmesi (β = 0,02)",
+      "en": "Dal Pozzolo prior correction (β = 0.02)"
+     },
+     "prior_isotonic": {
+      "tr": "Prior düzeltmesi + izotonik kalibrasyon",
+      "en": "Prior correction + isotonic calibration"
+     }
+    },
+    "window": {
+     "all": {
+      "tr": "Tümü (5 pencere)",
+      "en": "All (5 windows)"
+     },
+     "fold1": {
+      "tr": "Fold 1",
+      "en": "Fold 1"
+     },
+     "fold2": {
+      "tr": "Fold 2",
+      "en": "Fold 2"
+     },
+     "fold3": {
+      "tr": "Fold 3",
+      "en": "Fold 3"
+     },
+     "fold4": {
+      "tr": "Fold 4",
+      "en": "Fold 4"
+     },
+     "fold5": {
+      "tr": "Fold 5",
+      "en": "Fold 5"
+     }
+    },
+    "grp": {
+     "failed": {
+      "tr": "Arızalı",
+      "en": "Failed"
+     },
+     "control": {
+      "tr": "Kontrol",
+      "en": "Matched control"
+     }
+    },
+    "brand_id": {
+     "hgst": {
+      "tr": "HGST",
+      "en": "HGST"
+     },
+     "seagate": {
+      "tr": "Seagate",
+      "en": "Seagate"
+     },
+     "toshiba": {
+      "tr": "Toshiba",
+      "en": "Toshiba"
+     },
+     "western_digital": {
+      "tr": "Western Digital",
+      "en": "Western Digital"
+     },
+     "all": {
+      "tr": "Tüm markalar",
+      "en": "All brands"
+     }
+    },
+    "label_status": {
+     "final": {
+      "tr": "etiket kesin (t+30g olgunlaştı)",
+      "en": "label final (t+30d matured)"
+     },
+     "pending": {
+      "tr": "etiketsiz (t+30g bekleniyor)",
+      "en": "unlabelled (t+30d pending)"
+     }
+    },
+    "section": {
+     "ranking": {
+      "tr": "Sıralama metrikleri",
+      "en": "Ranking metrics"
+     },
+     "operating_points": {
+      "tr": "Çalışma noktaları",
+      "en": "Operating points"
+     },
+     "calibration": {
+      "tr": "Kalibrasyon",
+      "en": "Calibration"
+     }
+    }
+   }
+  }
+ ]
+}

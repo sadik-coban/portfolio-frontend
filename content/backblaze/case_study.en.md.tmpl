@@ -1,0 +1,160 @@
+# Backblaze drive failures: predictive maintenance under real-world constraints
+
+In this study, Backblaze's public Drive Stats data covers {{meta.scope.n_days|int}} calendar days ({{meta.scope.min_date|date}} – {{meta.scope.max_date|date}}) and {{meta.scope.raw_rows|int}} daily drive records. The analysis is about data HDDs: {{meta.scope.data_hdd_drive_days|int}} drive-days, {{meta.scope.data_hdd_models|int}} canonical models, {{meta.scope.data_hdd_brands|int}} brands and {{meta.scope.failures|int}} failure records.
+
+This page is not a model showcase. Each section deals with a constraint that shapes the result: a rare and non-stationary base rate, SMART counters that stay silent before many failures, a forward-looking label, a probability scale distorted by subsampling, and a fixed team capacity. The result is modest: with a budget of {{topk_explorer[model_id=r2_retrained,k=100,window=all].k|int}} alarms per day, the retrained LightGBM was replayed over {{topk_explorer[model_id=r2_retrained,k=100,window=all].n_days|int}} days and, out of {{topk_explorer[model_id=r2_retrained,k=100,window=all].n_events|int}} failure events, flagged {{topk_explorer[model_id=r2_retrained,k=100,window=all].caught|int}} in advance.
+
+<!-- slot:kpis -->
+
+Every number on this page is read from JSON generated from the frozen data marts and the model metrics file; no number in the text is typed by hand.
+
+## Data traps
+
+Before building a model, the denominator had to be right. Each of the traps below silently corrupts the result if it is skipped.
+
+| Trap | Why it matters | What was done |
+|---|---|---|
+| Boot drives | {{meta.scope.boot_rows|int}} rows and {{meta.scope.boot_models|int}} models, but {{meta.scope.boot_failures|int}} failure records; {{meta.derived.boot_share|pct3}} of all rows. Left in the denominator, they push AFR down. | Only data HDDs were kept, using the drive type in a hand-verified model catalogue. |
+| `pod_slot_num` gaps | Empty in {{meta.notebook_b.pod_slot_null_share_pct.value|pp1}} of failure-day records ({{meta.notebook_b.pod_slot_null_failures.value|int}} / {{meta.scope.failures|int}}). Used as a filter to drop boot drives, it would delete most failures. | The split was made with the catalogue, not with this column. |
+| Repeated failure records | {{meta.scope.failures|int}} failure records belong to {{meta.scope.failed_drives|int}} unique drives; {{meta.derived.duplicate_failure_rows|int}} records repeat on the same drives. | Drive-level analyses use the first failure date. |
+| Broken age counter | The power-on-hours counter is unreliable on ST8000DM002 and ST8000NM0055. | These models were excluded from age analysis. |
+| Partial day | On {{meta.derived.partial_day|date}} only {{meta.derived.partial_day_drives|int}} data HDDs appear; the daily median is {{meta.derived.median_daily_drives|int}}. | Time windows were built on date ranges, not on row counts. |
+| One model, two names | WUH721816ALE6L4 and WDC WUH721816ALE6L4 are the same drive model. | Merged under the canonical name: {{meta.scope.data_hdd_raw_models|int}} raw names map to {{meta.scope.data_hdd_models|int}} canonical models. |
+
+## The base rate is not stationary
+
+AFR is the failure count divided by drive-days, annualised. Fleet-wide AFR is {{meta.derived.fleet_afr|pp3}}: roughly a failure every {{meta.derived.drive_days_per_failure|int}} drive-days. With an event this rare, drive models with few drive-days mislead easily. That is why every rate comes with a Poisson 95% confidence interval (exact limits for small counts, Byar's approximation for larger ones) and a reporting threshold: at least {{meta.scope.reportable_min_drive_days|int}} drive-days and at least {{meta.scope.reportable_min_drives_end|int}} drives at period end.
+
+Even after correcting for model mix, the monthly observed/expected failure ratio (O/E) does not stay put: out of {{meta.scope.n_months|int}} months, {{meta.derived.oe_ci_excludes_one_months|int}} have a 95% interval that excludes O/E = 1. The two most extreme months among them:
+
+- {{fleet_monthly[month=2025-12].month|month}}: {{fleet_monthly[month=2025-12].failures|int}} failures, {{fleet_monthly[month=2025-12].failures_expected_mix|dec1}} expected; O/E {{fleet_monthly[month=2025-12].failure_oe|dec3}} (95% CI {{fleet_monthly[month=2025-12].failure_oe_lo|dec3}} – {{fleet_monthly[month=2025-12].failure_oe_hi|dec3}}).
+- {{fleet_monthly[month=2026-04].month|month}}: {{fleet_monthly[month=2026-04].failures|int}} failures, {{fleet_monthly[month=2026-04].failures_expected_mix|dec1}} expected; O/E {{fleet_monthly[month=2026-04].failure_oe|dec3}} (95% CI {{fleet_monthly[month=2026-04].failure_oe_lo|dec3}} – {{fleet_monthly[month=2026-04].failure_oe_hi|dec3}}).
+
+The cause of the {{fleet_monthly[month=2025-12].month|month}} drop is not verified; that it relates to recording or to the pace of drive replacement is only a hypothesis. Because failures arrive in clusters, no chi-square test assuming independence was used; months are judged only against the Poisson band. The practical consequence: a probability calibrated to one period's base rate drifts in later months.
+
+<!-- slot:c1 -->
+
+*Source: fct_daily_model_dc and ml_drift_monthly marts. Expected failures apply each model's failure rate over the whole period to that month's model mix.*
+
+## Pre-failure SMART signal and the counter-based signal ceiling
+
+Raw SMART counters rise as a drive deteriorates; normalised values are the vendor's own health score and move the other way. Whether a counter exists depends on the vendor. Fill rate is {{meta.notebook_b.smart_fill_5.value|pp2}} for SMART 5, {{meta.notebook_b.smart_fill_197.value|pp2}} for SMART 197, {{meta.notebook_b.smart_fill_198.value|pp2}} for SMART 198 and only {{meta.notebook_b.smart_fill_187.value|pp2}} for SMART 187. A missing value does not mean zero; the model carries missingness as a separate flag.
+
+The chart compares failed drives with control drives matched on model and age band. On the failure day, {{meta.derived.fail_day_signal_share|pct1}} of failed drives ({{meta.derived.fail_day_signal_n_pos|int}} / {{meta.derived.fail_day_signal_n|int}}) have at least one critical counter (SMART 5/187/197/198) above zero; in the control group the share is {{smart_signal[kind=trajectory,grp=control,days_before=0].share_pos|pct2}}. The failed group's denominator changes by day: each day counts only the failed drives observed on that day.
+
+**Counter-based signal ceiling.** Of {{meta.scope.failures|int}} failure records, in {{meta.derived.silent_failure_rows|int}} ({{meta.derived.silent_failure_share|pct2}}) the drive never pushed any critical counter above zero on any day in the data, up to and including the failure day. Definition: per failure record; the drive's full history within the data range, failure day included. No rule that looks only at counters can anticipate these failures.
+
+The ceiling applies to counter rules, not to models. In the Fold {{meta.split.showcase.fold|int}} test window, the R0-level rule needs about {{model_eval[section=operating_points,model_id=r0_level,op_id=rule_any_critical].approx_alarms_per_day|int}} alarms per day to reach {{model_eval[section=operating_points,model_id=r0_level,op_id=rule_any_critical].disk_recall_pct|pp2}} disk recall. At the same alarm rate R2 reaches {{model_eval[section=operating_points,model_id=r2_lgbm,op_id=match_r0_level].disk_recall_pct|pp2}} disk recall, but that too means about {{model_eval[section=operating_points,model_id=r2_lgbm,op_id=match_r0_level].approx_alarms_per_day|int}} alarms per day. These recall values are measured among failed drives with pre-failure telemetry inside the window: the panel has {{meta.panel.positive_disks|int}} positive drives, while the data holds {{meta.scope.failed_drives|int}} failed drives in total. At an operable budget, what limits recall is the budget, not the signal: between {{topk_explorer[model_id=r2_retrained,k=50,window=all].k|int}} and {{topk_explorer[model_id=r2_retrained,k=350,window=all].k|int}} alarms per day, the share of failure events caught stays between {{topk_explorer[model_id=r2_retrained,k=50,window=all].disk_recall|pct1}} and {{topk_explorer[model_id=r2_retrained,k=350,window=all].disk_recall|pct1}}.
+
+<!-- slot:c2 -->
+
+*Source: mart_smart_trajectory (any_critical metric, brands summed) and mart_smart_flag marts; fill rates from the SMART reference document.*
+
+## Label, temporal split and embargo
+
+The label looks forward: a drive-day record is positive if the drive fails within the next {{meta.label.horizon_days|int}} days (the same day does not count), and failure-day records were dropped from the panel. A random split would therefore leak the future: the label of a record from the last days of training can come from a failure inside the test window.
+
+Evaluation uses {{meta.derived.n_folds|int}} expanding folds. In each fold the training window grows, the test window follows it, and an embargo of at least {{meta.split.showcase.embargo_days|int}} days separates them. The actual gaps are between {{meta.derived.fold_gap_days_min|int}} and {{meta.derived.fold_gap_days_max|int}} days; the code asserts that no failure event appears in both training and test.
+
+The showcase split is Fold {{meta.split.showcase.fold|int}}: inner training {{meta.split.showcase.warmup_start|date}} – {{meta.split.showcase.inner_fit_end|date}}, validation month for early stopping {{meta.split.showcase.valid_start|month}}, end of training {{meta.split.showcase.train_end|date}}, test window {{meta.split.showcase.test_start|date}} – {{meta.split.showcase.test_end|date}} ({{meta.split.showcase_test.n_days|int}} days, {{meta.split.slices.test.positive_disks|int}} positive drives).
+
+<!-- slot:timeline -->
+
+*Source: feature schema and model metrics file (models/v1); fold windows from the ml_backtest_folds mart.*
+
+## ROC-AUC flatters, PR-AUC tells the truth
+
+In the Fold {{meta.split.showcase.fold|int}} test window the base rate is {{meta.split.showcase_test.base_rate|pct3}}; a random ranking scores roughly that PR-AUC. Millions of easy negatives feed ROC-AUC. The simple counter rule R0-level scores {{model_eval[section=ranking,model_id=r0_level].roc_auc|dec4}} ROC-AUC and beats the trend rule ({{model_eval[section=ranking,model_id=r0_trend].roc_auc|dec4}}); on PR-AUC the order flips ({{model_eval[section=ranking,model_id=r0_level].pr_auc_pop|dec4}} vs {{model_eval[section=ranking,model_id=r0_trend].pr_auc_pop|dec4}}). On ROC-AUC LightGBM ({{model_eval[section=ranking,model_id=r2_lgbm].roc_auc|dec4}}) looks close to the rule, while on PR-AUC the gap is about {{meta.derived.pr_auc_r2_over_r0_level|x1}}: {{model_eval[section=ranking,model_id=r2_lgbm].pr_auc_pop|dec4}}. Because PR-AUC depends on the base rate, the multiple of the base rate is given next to it: {{model_eval[section=ranking,model_id=r2_lgbm].pr_auc_over_base|dec1}} for R2.
+
+These values come from a single fold, and that fold has both the highest base rate and the best result. Across all {{meta.derived.n_folds|int}} folds, the retrained LightGBM's PR-AUC ranges from {{meta.derived.pr_auc_retrained_min|dec4}} to {{meta.derived.pr_auc_retrained_max|dec4}}, with a mean of {{meta.derived.pr_auc_retrained_mean|dec4}}.
+
+A confidence interval was computed only for PR-AUC: for Fold {{meta.split.showcase.fold|int}} the 95% bootstrap CI is {{backtest_folds[model_id=r2_retrained,fold=5].pr_auc_ci_lo|dec4}} – {{backtest_folds[model_id=r2_retrained,fold=5].pr_auc_ci_hi|dec4}} (drive level, {{meta.notebook_b.bootstrap_resamples.value|int}} resamples). All metrics are computed at population level by giving negative rows a weight of {{meta.derived.neg_weight|int}}. PR-AUC measured on the subsampled training panel does not represent the population and is not shown here.
+
+<!-- slot:c3 -->
+
+*Source: model metrics file (models/v1, Fold {{meta.split.showcase.fold|int}} test, population-weighted) and the ml_backtest_folds mart.*
+
+## Subsampling inflates probabilities
+
+The training panel kept all positive rows and only {{meta.label.neg_sample_rate|pct0}} of negatives: {{meta.panel.rows|int}} rows, {{meta.panel.positive_rows|int}} of them positive. Because the model learns probabilities in this subsampled world, the mean raw output comes out at {{model_eval[section=calibration,variant_id=raw_sampled].pred_obs_ratio|dec3}} times the observed rate.
+
+Since the sampling rate is known, the correction has a closed form: the Dal Pozzolo prior correction with β = {{meta.label.neg_sample_rate|dec2}}, `p = β·p_s / (β·p_s − p_s + 1)`. After this step the predicted/observed ratio is {{model_eval[section=calibration,variant_id=prior_corrected].pred_obs_ratio|dec3}}. The isotonic step added on top slightly worsens ECE in the Fold {{meta.split.showcase.fold|int}} test window (from {{model_eval[section=calibration,variant_id=prior_corrected].ece_log|dec6}} to {{model_eval[section=calibration,variant_id=prior_isotonic].ece_log|dec6}}); the formula does the real work. This isotonic calibrator was fitted on the {{meta.split.showcase.valid_start|month}} validation month and measured on the test window, so it is out of sample. The final calibrator written to disk, however, was fitted on the test window; its calibration was never measured out of sample.
+
+The model output should therefore be read as a probability corrected for subsampling that tracks the base rate of the period it was calibrated on. Across folds the isotonic predicted/observed ratio swings between {{meta.derived.pred_obs_iso_retrained_min|dec2}} and {{meta.derived.pred_obs_iso_retrained_max|dec2}}, because the base rate itself changes month to month. That is why decisions are tied to the Top-K ranking, not to an absolute probability threshold.
+
+<!-- slot:c4 -->
+
+*Source: model metrics file (models/v1, Fold {{meta.split.showcase.fold|int}} test) and the ml_backtest_folds mart.*
+
+## Alarm budget: Top-K and the cost ratio
+
+Team capacity is fixed: each day only the K riskiest drives can be inspected. So instead of a fixed probability threshold, exactly K alarms are raised every day; a fixed threshold makes the alarm count swing as the regime changes.
+
+First, a single window. In the Fold {{meta.split.showcase.fold|int}} test window, the R0-level rule's precision on alarm days is {{model_eval[section=operating_points,model_id=r0_level,op_id=rule_any_critical].precision_pct|pp2}}. At the same point disk recall is {{model_eval[section=operating_points,model_id=r0_level,op_id=rule_any_critical].disk_recall_pct|pp2}}, but the price is about {{model_eval[section=operating_points,model_id=r0_level,op_id=rule_any_critical].approx_alarms_per_day|int}} alarms per day. As the budget shrinks, precision rises and recall falls: at about {{model_eval[section=operating_points,model_id=r2_lgbm,op_id=budget_100].approx_alarms_per_day|int}} alarms per day, R2 is right on {{model_eval[section=operating_points,model_id=r2_lgbm,op_id=budget_100].precision_pct|pp1}} of alarm days. At the same budget its disk recall is {{model_eval[section=operating_points,model_id=r2_lgbm,op_id=budget_100].disk_recall_pct|pp2}}. At a budget of about {{model_eval[section=operating_points,model_id=r1_logreg,op_id=budget_50].approx_alarms_per_day|int}} alarms per day, R1's precision looks slightly higher than R2's; that difference rests on few weighted rows and should be read as noise.
+
+<!-- slot:c5 -->
+
+*Source: Fold {{meta.split.showcase.fold|int}}, single window; one pooled threshold and weighted rows (models/v1 metrics file). The explorer below uses a different definition; the two sources are never mixed in one table.*
+
+The explorer instead uses the replay run across all windows: the whole fleet, no subsampling, {{backtest_folds[model_id=r2_retrained,fold=1].test_start|date}} – {{backtest_folds[model_id=r2_retrained,fold=5].test_end|date}}, {{topk_explorer[model_id=r2_retrained,k=100,window=all].n_days|int}} days and {{topk_explorer[model_id=r2_retrained,k=100,window=all].n_events|int}} failure events. Each day the K drives with the highest score get an alarm; consecutive alarms on the same drive count as one ticket.
+
+Over this period, {{topk_explorer[model_id=r2_retrained,k=100,window=all].k|int}} alarm slots per day produced {{topk_explorer[model_id=r2_retrained,k=100,window=all].n_episodes|int}} tickets, and the share of tickets that proved correct is {{topk_explorer[model_id=r2_retrained,k=100,window=all].ticket_precision|pct1}}. This does not mean replacing K drives every day. At the same budget, out of {{topk_explorer[model_id=r2_retrained,k=100,window=all].n_events|int}} failure events, {{topk_explorer[model_id=r2_retrained,k=100,window=all].caught|int}} were caught ({{topk_explorer[model_id=r2_retrained,k=100,window=all].disk_recall|pct1}}). Precision on alarm days is a separate measure: {{topk_explorer[model_id=r2_retrained,k=100,window=all].alarm_precision|pct2}}, a lift of about {{topk_explorer[model_id=r2_retrained,k=100,window=all].alarm_lift|x1}} over the base rate. Median lead time ({{topk_explorer[model_id=r2_retrained,k=100,window=all].median_lead_days|int}} days) is measured only on caught failures and is capped at {{meta.label.horizon_days|int}} days by the label; it is not a measure of foresight.
+
+For costs, a false alarm is the unit of cost and r says how many times more a missed failure costs than a false alarm: `net = caught × (r − 1) − fp_episodes`, and the break-even ratio is `r* = 1 + fp_episodes / caught`. At this budget r* = {{topk_explorer[model_id=r2_retrained,k=100,window=all].break_even_ratio|dec2}}: if a missed failure costs more than that relative to a false alarm, the model pays off. For r = {{meta.explorer.r_default|int}}, net savings are {{topk_explorer[model_id=r2_retrained,k=100,window=all].net_savings_r10|int}} units.
+
+As the budget grows, recall rises and precision falls: from K = {{topk_explorer[model_id=r2_retrained,k=50,window=all].k|int}} to K = {{topk_explorer[model_id=r2_retrained,k=350,window=all].k|int}}, the share of events caught rises from {{topk_explorer[model_id=r2_retrained,k=50,window=all].disk_recall|pct1}} to {{topk_explorer[model_id=r2_retrained,k=350,window=all].disk_recall|pct1}} while alarm precision drops from {{topk_explorer[model_id=r2_retrained,k=50,window=all].alarm_precision|pct2}} to {{topk_explorer[model_id=r2_retrained,k=350,window=all].alarm_precision|pct2}}.
+
+The explorer has deliberate limits. The K slider only works at the stops where the replay was run ({{meta.explorer.k_stops.0|int}}, {{meta.explorer.k_stops.1|int}}, {{meta.explorer.k_stops.2|int}}); no mart holds a continuous K curve, and producing one would mean re-running finished analysis. Fold rows also cannot be added up: a failure event near a window boundary can be counted in each of the neighbouring windows. The fold event total is {{meta.derived.fold_events_sum|int}}, while all windows together hold {{topk_explorer[model_id=r2_retrained,k=100,window=all].n_events|int}} events. That is why the explorer's "All" option is not derived from the folds; it reads its own row.
+
+<!-- slot:explorer -->
+
+*Source: {{meta.derived.n_folds|int}}-window replay (ml_backtest_folds mart, Top-K replay layer).*
+
+## Walk-forward backtest and drift
+
+Static model: the model trained in the first fold is frozen and used in every window. Retrained model: retrained from scratch on the expanding window in each fold. Mean PR-AUC is {{meta.derived.pr_auc_static_mean|dec4}} for the static model and {{meta.derived.pr_auc_retrained_mean|dec4}} for the retrained one.
+
+In the first fold the static and retrained models are identical, so the difference is zero by definition. Of the remaining {{meta.derived.retrain_folds_compared|int}} folds, retraining gives a significant gain by the 95% CI in {{meta.derived.retrain_folds_won|int}}; the mean difference is {{meta.derived.retrain_delta_mean|dec4}}. The exception is Fold {{meta.derived.retrain_loss_fold|int}}: a difference of {{backtest_folds[model_id=r2_retrained,fold=4].delta_pr_auc_vs_static|dec4}} (95% CI {{backtest_folds[model_id=r2_retrained,fold=4].delta_ci_lo|dec4}} – {{backtest_folds[model_id=r2_retrained,fold=4].delta_ci_hi|dec4}}). This fold's validation month is {{meta.derived.retrain_loss_fold_valid_month|month}}, the month with the lowest O/E; early stopping stopped at {{meta.derived.retrain_loss_fold_best_rounds|int}} rounds (the static model used {{meta.derived.static_best_rounds|int}}).
+
+The honest conclusion: retraining gives a small gain on average, and an abnormal validation month can reverse it. This does not mean the static model collapses; performance moves with the regime. Mean monthly Precision@K (K = {{topk_explorer[model_id=r2_retrained,k=100,window=all].k|int}}): {{meta.derived.p_at_100_mean_retrained|pct1}} for the retrained model, {{meta.derived.p_at_100_mean_static|pct1}} for the static model, {{meta.derived.p_at_100_mean_r0|pct1}} for the R0 rule.
+
+<!-- slot:c6 -->
+
+*Source: ml_backtest_folds mart (ranking and calibration layer); intervals from a drive-level bootstrap.*
+
+The fleet is changing too. The drive-day share of ≥{{meta.derived.large_capacity_tb|int}} TB drives was, in {{meta.derived.share_ge20tb_first_month|month}}, {{meta.derived.share_ge20tb_first|pct1}}; by {{meta.derived.share_ge20tb_last_month|month}} it had reached {{meta.derived.share_ge20tb_last|pct1}}. Had a fixed Top-K threshold been used, in {{meta.derived.alarm_load_ratio_top100_max_month|month}} the monthly alarm load would have reached {{meta.derived.alarm_load_ratio_top100_max|dec2}} times the budget.
+
+Because the label arrives {{meta.label.horizon_days|int}} days late, monitoring should be split into an immediate layer and a delayed layer. The immediate layer tracks capacity, model mix and the alarm load at a fixed threshold; the delayed layer tracks monthly O/E (with its Poisson interval) and Precision@K. Before retraining, check whether the validation month is abnormal.
+
+*Source: ml_drift_monthly mart.*
+
+## Limitations and what I would do differently
+
+- No hyperparameter search was run. Parameters are fixed; the number of boosting rounds comes from early stopping ({{meta.final_model.best_rounds|int}} rounds for the final model).
+- A confidence interval exists only for PR-AUC. Other metrics are shown next to their absolute counts; for example, events caught {{topk_explorer[model_id=r2_retrained,k=100,window=all].caught|int}} / {{topk_explorer[model_id=r2_retrained,k=100,window=all].n_events|int}}.
+- The K curve is not continuous; the replay was run only at the explorer's stops.
+- Live scores for the snapshot day have no labels yet, so they are not used on this page.
+- In SHAP the largest contribution comes from the model identity (canonical_model). That is not a mechanism but a proxy for model-level base risk; the values are on the subsampled log-odds scale and come from the Fold {{meta.split.showcase.fold|int}} model, not the final model.
+- Survival curves, location hot spots and multiple-testing corrections were left out of this page; for age-related risk, AFR by age band tells the same story.
+
+What I would do differently:
+
+- Run the replay on a denser K grid to get a continuous budget curve.
+- Add bootstrap intervals for precision and recall as well.
+- Fit the calibrator on one window and report it on another.
+- Take the cost ratio from the field, with real replacement and downtime costs.
+
+## Reproducibility and AI disclosure
+
+Inputs are frozen: {{meta.scope.n_marts|int}} Parquet marts whose SHA-256 digests are recorded in the manifest, plus the metrics and feature-schema files under models/v1. The script that produces this page's data first validates the mart contract, then writes the JSON files. Row counts, totals, ratio identities and the replay rows from the plan table are checked with asserts; if any of them fails, no file is written. At the end of the run the contract is validated again and the inputs' SHA-256 digests are checked to be unchanged. Every number in the text is rendered from these JSON files.
+
+To reproduce:
+
+```
+.venv\Scripts\python.exe scripts\mart_contracts.py --validate
+.venv\Scripts\python.exe scripts\export_site_json.py --check
+```
+
+> **DRAFT: to be reviewed by the author before publication.** Only the author can confirm which checks were done personally. This section must be edited by the author before merging to main; the text below is a proposal.
+
+I wrote most of the code with AI assistance, and I say so openly. My job was to decide which numbers were publishable: I compared the numbers in the planning document against the frozen files and corrected or dropped the ones that did not hold (boot row count, monthly O/E values, PSI). I can derive the prior correction, net savings and break-even formulas by hand. What I do not claim is also clear: there was no hyperparameter search, live scores are unlabelled, and only PR-AUC has a confidence interval.
