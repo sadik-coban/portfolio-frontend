@@ -7,6 +7,7 @@ import remarkGfm from 'remark-gfm';
 import remarkRehype from 'remark-rehype';
 import rehypeStringify from 'rehype-stringify';
 import { getBackblazeData } from './data';
+import { BACKBLAZE_GLOSSARY_TERMS } from './glossary';
 import { findTokens, resolveSegments, resolveTextHtml, resolveTextPlain, type Segment, type TokenDocs } from './tokens';
 import { SLOT_NAMES, type Lang, type SlotName } from './types';
 
@@ -46,6 +47,8 @@ export interface CaseStudyDoc {
     kpis: ResolvedKpi[];
     /** Number of tokens resolved in the template body. */
     tokenCount: number;
+    /** Glossary term ids matched inline across the rendered prose. */
+    usedTerms: string[];
 }
 
 const TEMPLATE_DIR = path.join(process.cwd(), 'content', 'backblaze');
@@ -67,7 +70,7 @@ const normalise = (raw: string) => raw.replace(/^﻿/, '').replace(/\r\n?/g, '\n
 const H1 = 'not-prose mb-6 mt-0 text-[32px] font-bold leading-[1.12] tracking-[-0.043em] text-[#1a1a1a] [text-wrap:balance] sm:text-[40px] md:text-[44px]';
 const LEAD = 'not-prose mb-6 mt-0 max-w-[680px] text-[18px] leading-[1.62] text-[#4a4a45] sm:text-[19px]';
 /** Section number is a CSS counter (reset on the article), not a text node. */
-const H2 = 'not-prose mb-4 mt-16 scroll-mt-24 border-t border-[#e9e7e2] pt-8 text-[23px] font-semibold leading-[1.25] tracking-[-0.03em] text-[#1a1a1a] [counter-increment:bb-sec] [text-wrap:balance] sm:text-[27px] before:mb-3 before:block before:font-mono before:text-[12px] before:font-medium before:leading-none before:tracking-[0.14em] before:text-[#047857] before:content-[counter(bb-sec,decimal-leading-zero)]';
+const H2 = 'not-prose mb-4 mt-16 scroll-mt-[84px] border-t border-[#e9e7e2] pt-8 text-[23px] font-semibold leading-[1.25] tracking-[-0.03em] text-[#1a1a1a] [counter-increment:bb-sec] [text-wrap:balance] sm:text-[27px] before:mb-3 before:block before:font-mono before:text-[12px] before:font-medium before:leading-none before:tracking-[0.14em] before:text-[#047857] before:content-[counter(bb-sec,decimal-leading-zero)]';
 const H3 = 'not-prose mb-3 mt-10 text-[19px] font-semibold leading-[1.3] tracking-[-0.02em] text-[#1a1a1a]';
 /** `*Source: …*` lines under a chart: a caption, not body text. */
 const SOURCE_NOTE = 'not-prose mb-8 mt-3 max-w-[680px] text-[13px] leading-[1.6] text-[#86857e]';
@@ -168,7 +171,13 @@ const decorate = (state: RenderState) => () => (tree: HastNode) => {
                 if (!state.leadDone) state.leadPending = true;
             } else if (tag === 'h2') {
                 state.h2 += 1;
-                node.properties = { ...(node.properties ?? {}), id: `s-${state.h2}`, className: cls(H2) };
+                node.properties = {
+                    ...(node.properties ?? {}),
+                    id: `s-${state.h2}`,
+                    dataToc: '2',
+                    dataN: String(state.h2).padStart(2, '0'),
+                    className: cls(H2),
+                };
             } else if (tag === 'h3') {
                 node.properties = { ...(node.properties ?? {}), className: cls(H3) };
             } else if (tag === 'p' && top) {
@@ -200,12 +209,121 @@ const decorate = (state: RenderState) => () => (tree: HastNode) => {
 /** Token spans that ended up inside `code` / `pre` come out escaped — a template error. */
 const ESCAPED_SPAN = /&#x3C;span data-num|&lt;span data-num/;
 
-async function toHtml(md: string, state: RenderState): Promise<string> {
+const SKIP_GLOSSARY_TAGS = new Set(['h1', 'h2', 'h3', 'h4', 'a', 'th', 'pre', 'code', 'button']);
+const escapeRegex = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+type GlossaryMatcher = {
+    regex: RegExp;
+    groupMap: { groupIndex: number; termId: string }[];
+};
+
+const buildGlossaryMatcher = (lang: Lang): GlossaryMatcher => {
+    const entries: { pattern: string; termId: string }[] = [];
+    for (const term of BACKBLAZE_GLOSSARY_TERMS) {
+        for (const p of term.patterns[lang]) {
+            entries.push({ pattern: escapeRegex(p), termId: term.id });
+        }
+    }
+    entries.sort((a, b) => b.pattern.length - a.pattern.length);
+    const groupMap: { groupIndex: number; termId: string }[] = [];
+    const alts = entries.map((item, idx) => {
+        groupMap.push({ groupIndex: idx + 1, termId: item.termId });
+        return `(${item.pattern})`;
+    });
+    return {
+        regex: new RegExp(`(?<![\\p{L}\\p{N}_])(?:${alts.join('|')})(?![\\p{L}\\p{N}_])`, 'giu'),
+        groupMap,
+    };
+};
+
+const GLOSSARY_MATCHERS: Record<Lang, GlossaryMatcher> = {
+    tr: buildGlossaryMatcher('tr'),
+    en: buildGlossaryMatcher('en'),
+};
+
+const annotateGlossary = (lang: Lang, gState: { seenInSection: Set<string>; usedTerms: Set<string> }) => () => (tree: HastNode) => {
+    const matcher = GLOSSARY_MATCHERS[lang];
+
+    const findTerm = (m: RegExpExecArray): string | null => {
+        for (const entry of matcher.groupMap) {
+            if (m[entry.groupIndex] !== undefined) return entry.termId;
+        }
+        return null;
+    };
+
+    const splitText = (value: string): HastNode[] | null => {
+        matcher.regex.lastIndex = 0;
+        const out: HastNode[] = [];
+        let last = 0;
+        let changed = false;
+        let m: RegExpExecArray | null;
+        while ((m = matcher.regex.exec(value)) !== null) {
+            const termId = findTerm(m);
+            if (!termId || gState.seenInSection.has(termId)) continue;
+            gState.seenInSection.add(termId);
+            gState.usedTerms.add(termId);
+            if (m.index > last) out.push({ type: 'text', value: value.slice(last, m.index) });
+            out.push({
+                type: 'element',
+                tagName: 'span',
+                properties: { role: 'button', tabIndex: 0, className: ['glossary-term'], dataTerm: termId },
+                children: [{ type: 'text', value: m[0] }],
+            });
+            last = m.index + m[0].length;
+            changed = true;
+        }
+        if (!changed) return null;
+        if (last < value.length) out.push({ type: 'text', value: value.slice(last) });
+        return out;
+    };
+
+    const walk = (node: HastNode) => {
+        if (!node.children) return;
+        const next: HastNode[] = [];
+        for (const child of node.children) {
+            if (child.type === 'text') {
+                const parts = splitText(child.value ?? '');
+                if (parts) next.push(...parts);
+                else next.push(child);
+                continue;
+            }
+            if (child.type === 'element') {
+                const tag = child.tagName ?? '';
+                if (tag === 'h2') {
+                    gState.seenInSection.clear();
+                    next.push(child);
+                    continue;
+                }
+                const props = child.properties ?? {};
+                const classNames = Array.isArray(props.className) ? props.className : [];
+                const isSourceCaption = tag === 'p' && classNames.includes('text-[#86857e]') && classNames.includes('text-[13px]');
+                if (SKIP_GLOSSARY_TAGS.has(tag) || isSourceCaption || props.dataNum !== undefined || props['data-num'] !== undefined) {
+                    next.push(child);
+                    continue;
+                }
+                walk(child);
+                next.push(child);
+                continue;
+            }
+            next.push(child);
+        }
+        node.children = next;
+    };
+    walk(tree);
+};
+
+async function toHtml(
+    md: string,
+    state: RenderState,
+    lang: Lang,
+    gState: { seenInSection: Set<string>; usedTerms: Set<string> },
+): Promise<string> {
     const file = await unified()
         .use(remarkParse)
         .use(remarkGfm)
         .use(remarkRehype, { allowDangerousHtml: true })
         .use(decorate(state))
+        .use(annotateGlossary(lang, gState))
         .use(rehypeStringify, { allowDangerousHtml: true })
         .process(md);
     const html = String(file);
@@ -241,13 +359,14 @@ export async function renderCaseStudy(template: string, docs: TokenDocs, lang: L
     const blocks: CaseStudyBlock[] = [];
     const seen: SlotName[] = [];
     const state: RenderState = { h2: 0, leadPending: false, leadDone: false };
+    const glossaryState = { seenInSection: new Set<string>(), usedTerms: new Set<string>() };
     let buffer: string[] = [];
 
     const flush = async () => {
         const md = buffer.join('\n');
         buffer = [];
         if (!md.trim()) return;
-        blocks.push({ type: 'html', html: await toHtml(resolveTextHtml(md, docs, lang), state) });
+        blocks.push({ type: 'html', html: await toHtml(resolveTextHtml(md, docs, lang), state, lang, glossaryState) });
     };
 
     for (const [i, line] of lines.entries()) {
@@ -272,7 +391,14 @@ export async function renderCaseStudy(template: string, docs: TokenDocs, lang: L
         throw new Error(`backblaze template (${lang}): slots [${seen.join(', ')}], expected [${SLOT_NAMES.join(', ')}] in that order`);
     }
 
-    return { lang, title, blocks, kpis: resolveKpis(docs, lang), tokenCount: findTokens(text).length };
+    return {
+        lang,
+        title,
+        blocks,
+        kpis: resolveKpis(docs, lang),
+        tokenCount: findTokens(text).length,
+        usedTerms: Array.from(glossaryState.usedTerms),
+    };
 }
 
 /**

@@ -34,15 +34,27 @@ const REPORTS = [
 export type ReportKey = (typeof REPORTS)[number]['key'];
 
 export default function NotebookShell({
-    active, lang, title, contentKey, onOpenGlossary, glossaryCount, children,
+    active,
+    lang,
+    title,
+    contentKey,
+    onOpenGlossary,
+    glossaryCount,
+    backHref = '/projects/car-price',
+    backLabel = { tr: 'Proje', en: 'Project' },
+    showSiblings = true,
+    children,
 }: {
-    active: ReportKey;
+    active?: ReportKey;
     lang: Lang;
     title: string;
     /** Changes whenever the rendered document changes (language switch), so contents rebuild. */
     contentKey: string;
     onOpenGlossary?: () => void;
     glossaryCount?: number;
+    backHref?: string;
+    backLabel?: { tr: string; en: string };
+    showSiblings?: boolean;
     children: React.ReactNode;
 }) {
     const L = (tr: string, en: string) => (lang === 'tr' ? tr : en);
@@ -222,18 +234,18 @@ export default function NotebookShell({
     }, [contentKey]);
 
     const back = (
-        <Link href={localize('/projects/car-price', lang)} className="mb-4 flex items-center gap-2 font-mono text-[12px] text-[#86857e] transition-colors hover:text-[#5f5f5a]">
-            <ArrowLeft size={14} /> {L('Proje', 'Project')}
+        <Link href={localize(backHref, lang)} className="mb-4 flex items-center gap-2 font-mono text-[12px] text-[#86857e] transition-colors hover:text-[#5f5f5a]">
+            <ArrowLeft size={14} /> {L(backLabel.tr, backLabel.en)}
         </Link>
     );
 
     // The siblings, minus the one being read — a reader already on the technical report does not
     // need it listed back at them. Report pages carry no project sidebar, so this is the only
     // sideways move they have; that is why the slim shape trims it rather than dropping it.
-    const siblings = REPORTS.filter((r) => r.key !== active);
+    const siblings = showSiblings ? REPORTS.filter((r) => r.key !== active) : [];
 
     const glossaryButton = onOpenGlossary ? (
-        <div className="mb-3">
+        <div className={siblings.length > 0 ? 'mb-3' : ''}>
             <button
                 type="button"
                 onClick={() => { setDrawer(false); onOpenGlossary(); }}
@@ -252,25 +264,29 @@ export default function NotebookShell({
         </div>
     ) : null;
 
-    const otherReports = (
+    const otherReports = glossaryButton || siblings.length > 0 ? (
         <div className="mt-auto shrink-0 border-t border-[#ece9e3] pt-4">
             {glossaryButton}
-            <div className="mb-1.5 font-mono text-[10px] uppercase leading-snug tracking-[0.12em] text-[#86857e]">{L('Diğer raporlar', 'Other reports')}</div>
-            <ul className="space-y-0.5 text-[13px]">
-                {siblings.map((r) => (
-                    <li key={r.key}>
-                        <Link
-                            href={localize(r.href, lang)}
-                            onClick={() => setDrawer(false)}
-                            className="block w-full rounded-[6px] px-2.5 py-1.5 text-left leading-snug text-[#5f5f5a] transition-colors hover:bg-[#f1efe9] hover:text-[#1a1a1a]"
-                        >
-                            {L(r.tr, r.en)}
-                        </Link>
-                    </li>
-                ))}
-            </ul>
+            {siblings.length > 0 && (
+                <>
+                    <div className="mb-1.5 font-mono text-[10px] uppercase leading-snug tracking-[0.12em] text-[#86857e]">{L('Diğer raporlar', 'Other reports')}</div>
+                    <ul className="space-y-0.5 text-[13px]">
+                        {siblings.map((r) => (
+                            <li key={r.key}>
+                                <Link
+                                    href={localize(r.href, lang)}
+                                    onClick={() => setDrawer(false)}
+                                    className="block w-full rounded-[6px] px-2.5 py-1.5 text-left leading-snug text-[#5f5f5a] transition-colors hover:bg-[#f1efe9] hover:text-[#1a1a1a]"
+                                >
+                                    {L(r.tr, r.en)}
+                                </Link>
+                            </li>
+                        ))}
+                    </ul>
+                </>
+            )}
         </div>
-    );
+    ) : null;
 
     const nav = (
         <>
@@ -341,12 +357,42 @@ export default function NotebookShell({
 // without sections would never show as current.
 function TocNav({ toc, activeId, onGo, label }: { toc: TocItem[]; activeId: string; onGo: (id: string) => void; label: string }) {
     if (!toc.length) return null;
+    const hasSubsections = toc.some((it) => it.level === 3);
+    const go = (e: React.MouseEvent, id: string) => { e.preventDefault(); onGo(id); };
+    if (!hasSubsections) {
+        return (
+            <nav className="flex-1 overflow-y-auto text-[13px]" aria-label={label}>
+                <div className="mb-2 font-mono text-[10px] uppercase tracking-[0.12em] text-[#86857e]">{label}</div>
+                <ul className="space-y-0.5">
+                    {toc.map((it) => {
+                        const on = it.id === activeId;
+                        return (
+                            <li key={it.id}>
+                                <a
+                                    href={'#' + it.id}
+                                    onClick={(e) => go(e, it.id)}
+                                    aria-current={on ? 'true' : undefined}
+                                    className={`flex items-baseline gap-2 rounded-[6px] px-2.5 py-1.5 text-left leading-snug transition-colors ${on ? 'bg-[#e7f3ec] font-semibold text-[#047857]' : 'text-[#5f5f5a] hover:bg-[#f1efe9] hover:text-[#1a1a1a]'}`}
+                                >
+                                    {it.n && (
+                                        <span className={`shrink-0 font-mono text-[10px] tabular-nums ${on ? 'text-[#047857]' : 'text-[#86857e]'}`}>
+                                            {it.n}
+                                        </span>
+                                    )}
+                                    <span>{it.title}</span>
+                                </a>
+                            </li>
+                        );
+                    })}
+                </ul>
+            </nav>
+        );
+    }
     const chapters: { head?: TocItem; items: TocItem[] }[] = [];
     for (const it of toc) {
         if (it.level === 2 || !chapters.length) chapters.push({ head: it.level === 2 ? it : undefined, items: [] });
         if (it.level === 3) chapters[chapters.length - 1].items.push(it);
     }
-    const go = (e: React.MouseEvent, id: string) => { e.preventDefault(); onGo(id); };
     return (
         <nav className="flex-1 overflow-y-auto text-[13px]" aria-label={label}>
             {chapters.map((ch, ci) => {

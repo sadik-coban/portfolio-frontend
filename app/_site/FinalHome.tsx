@@ -8,6 +8,7 @@ import { jumpToSection } from './jump';
 import { Monogram } from './Monogram';
 import { site } from './site-config';
 import { StatisticalBackdrop } from './home/StatisticalBackdrop';
+import { BackblazeCard, type HomeBackblaze } from './home/BackblazeCard';
 
 /** Headline model metrics read server-side from public/site_data.json. */
 export type HomeMetrics = { listings: number; r2: number; mape: number; mae: number };
@@ -17,11 +18,13 @@ type ChartId = 'shap' | 'pred' | 'interval';
 export default function FinalHome({
     metrics,
     baseline,
+    backblaze,
 }: {
     recentPosts?: any[];
     curve?: { x: number; price: number }[];
     metrics: HomeMetrics | null;
     baseline?: HomeBaseline | null;
+    backblaze?: HomeBackblaze | null;
 }) {
     const { lang } = useLang();
     const L = (tr: string, en: string) => (lang === 'tr' ? tr : en);
@@ -339,6 +342,9 @@ export default function FinalHome({
                         </p>
                     </div>
                 </article>
+
+                {/* Second flagship study: Backblaze Drive Stats (static precomputed case study) */}
+                {backblaze && <BackblazeCard data={backblaze} lang={lang} />}
 
                 {/* MFF + DSC Marmara open 2-col row */}
                 <div className="grid grid-cols-1 gap-10 border-b border-[#e5e2dc] py-10 md:grid-cols-2">

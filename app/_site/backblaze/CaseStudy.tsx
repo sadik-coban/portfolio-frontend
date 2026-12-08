@@ -1,5 +1,4 @@
 import type { ComponentType } from 'react';
-import PaperShell from '@/app/_site/PaperShell';
 import C1FleetMonthly from '@/app/_site/backblaze/charts/C1FleetMonthly';
 import C2SmartSignal from '@/app/_site/backblaze/charts/C2SmartSignal';
 import C3Ranking from '@/app/_site/backblaze/charts/C3Ranking';
@@ -7,6 +6,7 @@ import C4Calibration from '@/app/_site/backblaze/charts/C4Calibration';
 import C5OperatingPoints from '@/app/_site/backblaze/charts/C5OperatingPoints';
 import C6BacktestFolds from '@/app/_site/backblaze/charts/C6BacktestFolds';
 import TopKExplorer from '@/app/_site/backblaze/TopKExplorer';
+import CaseStudyShell from './CaseStudyShell';
 import KpiStrip from './KpiStrip';
 import Timeline from './Timeline';
 import type { CaseStudyDoc } from './source';
@@ -73,8 +73,8 @@ export default function CaseStudy({ lang, doc, meta, folds }: Props) {
     };
 
     return (
-        <PaperShell>
-            <article data-bb-article="" className="mx-auto w-full min-w-0 max-w-[820px] pb-20 pt-12 [counter-reset:bb-sec] md:pt-16">
+        <CaseStudyShell lang={lang} title={doc.title} usedTerms={doc.usedTerms}>
+            <article data-bb-article="" className="w-full min-w-0 max-w-[820px] pb-16 [counter-reset:bb-sec]">
                 <p className="mb-5 font-mono text-[12px] font-medium uppercase tracking-[0.14em] text-[#047857]">
                     {KICKER[lang]} <span aria-hidden="true" className="text-[#c4c2bb]">·</span>{' '}
                     <span lang="en">Backblaze Drive Stats</span>
@@ -83,12 +83,12 @@ export default function CaseStudy({ lang, doc, meta, folds }: Props) {
                     b.type === 'html' ? (
                         <div key={`html-${i}`} className={PROSE} dangerouslySetInnerHTML={{ __html: b.html }} />
                     ) : (
-                        <div key={b.name} data-bb-slot={b.name} className="mb-5 mt-10 min-w-0">
+                        <div key={b.name} id={`bb-${b.name}`} data-bb-slot={b.name} className="mb-5 mt-10 min-w-0 scroll-mt-[84px]">
                             {slot(b.name)}
                         </div>
                     ),
                 )}
             </article>
-        </PaperShell>
+        </CaseStudyShell>
     );
 }

@@ -6,8 +6,21 @@ import { BookOpen, Search, X } from 'lucide-react';
 import {
     GLOSSARY_CATEGORIES,
     GLOSSARY_TERMS,
-    type GlossaryCategory,
+    type GlossaryCopy,
 } from './glossary';
+
+export interface GlossaryCategoryDef {
+    id: string;
+    tr: string;
+    en: string;
+}
+
+export interface GlossaryTermDef {
+    id: string;
+    category: string;
+    tr: GlossaryCopy;
+    en: GlossaryCopy;
+}
 
 export default function GlossaryDrawer({
     open,
@@ -15,16 +28,24 @@ export default function GlossaryDrawer({
     lang,
     focusTermId,
     usedTerms,
+    terms = GLOSSARY_TERMS,
+    categories = GLOSSARY_CATEGORIES,
+    inDocLabel = { tr: 'Bu raporda', en: 'In report' },
+    returnFocusTo,
 }: {
     open: boolean;
     onOpenChange: (open: boolean) => void;
     lang: 'tr' | 'en';
     focusTermId: string | null;
     usedTerms: string[];
+    terms?: GlossaryTermDef[];
+    categories?: GlossaryCategoryDef[];
+    inDocLabel?: { tr: string; en: string };
+    returnFocusTo?: React.RefObject<HTMLElement | null>;
 }) {
     const L = (tr: string, en: string) => (lang === 'tr' ? tr : en);
     const [query, setQuery] = useState('');
-    const [category, setCategory] = useState<'all' | GlossaryCategory>('all');
+    const [category, setCategory] = useState<string>('all');
     const [highlightedId, setHighlightedId] = useState<string | null>(null);
     const bodyRef = useRef<HTMLDivElement>(null);
 
@@ -33,9 +54,9 @@ export default function GlossaryDrawer({
     const catLabelMap = useMemo(
         () =>
             Object.fromEntries(
-                GLOSSARY_CATEGORIES.map((c) => [c.id, lang === 'tr' ? c.tr : c.en]),
-            ) as Record<GlossaryCategory, string>,
-        [lang],
+                categories.map((c) => [c.id, lang === 'tr' ? c.tr : c.en]),
+            ) as Record<string, string>,
+        [lang, categories],
     );
 
     useEffect(() => {
@@ -68,7 +89,7 @@ export default function GlossaryDrawer({
             lang === 'tr' ? s.toLocaleLowerCase('tr') : s.toLowerCase();
         const q = norm(query.trim());
 
-        return GLOSSARY_TERMS.filter((term) => {
+        return terms.filter((term) => {
             if (category !== 'all' && term.category !== category) return false;
             if (!q) return true;
             const copy = term[lang];
@@ -76,7 +97,7 @@ export default function GlossaryDrawer({
                 .join(' ');
             return norm(hay).includes(q);
         });
-    }, [lang, query, category]);
+    }, [lang, query, category, terms]);
 
     return (
         <Dialog.Root open={open} onOpenChange={onOpenChange}>
@@ -85,6 +106,12 @@ export default function GlossaryDrawer({
                 <Dialog.Content
                     lang={lang}
                     aria-describedby={undefined}
+                    onCloseAutoFocus={(e) => {
+                        if (returnFocusTo?.current) {
+                            e.preventDefault();
+                            returnFocusTo.current.focus();
+                        }
+                    }}
                     className="fixed inset-y-0 right-0 z-50 flex w-[92%] max-w-[390px] flex-col border-l border-[#e9e7e2] bg-[#fdfcf9] shadow-2xl focus:outline-none"
                 >
                     <div className="shrink-0 border-b border-[#ece9e3] px-5 pb-4 pt-5">
@@ -95,7 +122,7 @@ export default function GlossaryDrawer({
                                     {L('Teknik Sözlük', 'Technical Glossary')}
                                 </Dialog.Title>
                                 <span className="rounded-full bg-[#e7f3ec] px-2 py-0.5 font-mono text-[10px] font-medium text-[#047857]">
-                                    {GLOSSARY_TERMS.length}
+                                    {terms.length}
                                 </span>
                             </div>
                             <Dialog.Close asChild>
@@ -152,7 +179,7 @@ export default function GlossaryDrawer({
                             >
                                 {L('Tümü', 'All')}
                             </button>
-                            {GLOSSARY_CATEGORIES.map((cat) => (
+                            {categories.map((cat) => (
                                 <button
                                     key={cat.id}
                                     type="button"
@@ -198,7 +225,7 @@ export default function GlossaryDrawer({
                                             </span>
                                             {isUsed && (
                                                 <span className="rounded bg-[#e7f3ec] px-1.5 py-0.5 font-mono text-[10px] text-[#047857]">
-                                                    {L('Bu raporda', 'In report')}
+                                                    {L(inDocLabel.tr, inDocLabel.en)}
                                                 </span>
                                             )}
                                         </div>

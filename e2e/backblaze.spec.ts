@@ -617,11 +617,20 @@ test.describe('privacy', () => {
     });
 
     for (const home of ['/', '/tr']) {
-        test(`${home} does not link to the page`, async ({ page, request }) => {
+        test(`${home} links to the Backblaze case study preview with valid section anchors`, async ({ page, request }) => {
             const html = await (await request.get(home)).text();
-            expect(html).not.toContain('projects/backblaze');
+            expect(html).toContain('projects/backblaze');
             await page.goto(home);
-            await expect(page.locator('a[href*="backblaze" i]')).toHaveCount(0);
+            const links = page.locator('a[href*="projects/backblaze" i]');
+            await expect(links.first()).toBeVisible();
+            const hrefs = await links.evaluateAll((els) => els.map((e) => e.getAttribute('href') || ''));
+            const hashes = [...new Set(hrefs.map((h) => h.split('#')[1]).filter(Boolean))];
+            expect(hashes.length, 'homepage should carry section anchor links').toBeGreaterThan(0);
+            const target = home === '/tr' ? '/tr/projects/backblaze' : '/projects/backblaze';
+            await page.goto(target);
+            for (const hash of hashes) {
+                await expect(page.locator(`#${hash}`), `anchor #${hash} must exist on ${target}`).toHaveCount(1);
+            }
         });
     }
 });
