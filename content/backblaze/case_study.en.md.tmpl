@@ -2,11 +2,9 @@
 
 In this study, Backblaze's public Drive Stats data covers {{meta.scope.n_days|int}} calendar days ({{meta.scope.min_date|date}} – {{meta.scope.max_date|date}}) and {{meta.scope.raw_rows|int}} daily drive records. The analysis is about data HDDs: {{meta.scope.data_hdd_drive_days|int}} drive-days, {{meta.scope.data_hdd_models|int}} canonical models, {{meta.scope.data_hdd_brands|int}} brands and {{meta.scope.failures|int}} failure records.
 
-This page is not a model showcase. Each section deals with a constraint that shapes the result: a rare and non-stationary base rate, SMART counters that stay silent before many failures, a forward-looking label, a probability scale distorted by subsampling, and a fixed team capacity. The result is modest: with a budget of {{topk_explorer[model_id=r2_retrained,k=100,window=all].k|int}} alarms per day, the retrained LightGBM was replayed over {{topk_explorer[model_id=r2_retrained,k=100,window=all].n_days|int}} days and, out of {{topk_explorer[model_id=r2_retrained,k=100,window=all].n_events|int}} failure events, flagged {{topk_explorer[model_id=r2_retrained,k=100,window=all].caught|int}} in advance.
+This page is not a model showcase. Each section deals with a constraint that shapes the result: a rare and non-stationary base rate, SMART counters that stay silent before many failures, a forward-looking label, a probability scale distorted by subsampling, and a fixed team capacity. The result is modest: with a budget of {{topk_explorer[model_id=r2_retrained,k=100,window=all].k|int}} alarms per day, the retrained LightGBM was replayed over {{topk_explorer[model_id=r2_retrained,k=100,window=all].n_days|int}} days and, out of {{topk_explorer[model_id=r2_retrained,k=100,window=all].n_events|int}} failure events, flagged {{topk_explorer[model_id=r2_retrained,k=100,window=all].caught|int}} in advance. At the same budget, the simple counter rule (R0) caught {{topk_explorer[model_id=r0_composite,k=100,window=all].caught|int}} events ({{topk_explorer[model_id=r0_composite,k=100,window=all].ticket_precision|pct1}} ticket precision), while the retrained LightGBM reached {{topk_explorer[model_id=r2_retrained,k=100,window=all].caught|int}} ({{topk_explorer[model_id=r2_retrained,k=100,window=all].ticket_precision|pct1}} ticket precision).
 
 <!-- slot:kpis -->
-
-Every number on this page is read from JSON generated from the frozen data marts and the model metrics file; no number in the text is typed by hand.
 
 ## Data traps
 
@@ -100,7 +98,7 @@ The explorer instead uses the replay run across all windows: the whole fleet, no
 
 Over this period, {{topk_explorer[model_id=r2_retrained,k=100,window=all].k|int}} alarm slots per day produced {{topk_explorer[model_id=r2_retrained,k=100,window=all].n_episodes|int}} tickets, and the share of tickets that proved correct is {{topk_explorer[model_id=r2_retrained,k=100,window=all].ticket_precision|pct1}}. This does not mean replacing K drives every day. At the same budget, out of {{topk_explorer[model_id=r2_retrained,k=100,window=all].n_events|int}} failure events, {{topk_explorer[model_id=r2_retrained,k=100,window=all].caught|int}} were caught ({{topk_explorer[model_id=r2_retrained,k=100,window=all].disk_recall|pct1}}). Precision on alarm days is a separate measure: {{topk_explorer[model_id=r2_retrained,k=100,window=all].alarm_precision|pct2}}, a lift of about {{topk_explorer[model_id=r2_retrained,k=100,window=all].alarm_lift|x1}} over the base rate. Median lead time ({{topk_explorer[model_id=r2_retrained,k=100,window=all].median_lead_days|int}} days) is measured only on caught failures and is capped at {{meta.label.horizon_days|int}} days by the label; it is not a measure of foresight.
 
-For costs, a false alarm is the unit of cost and r says how many times more a missed failure costs than a false alarm: `net = caught × (r − 1) − fp_episodes`, and the break-even ratio is `r* = 1 + fp_episodes / caught`. At this budget r* = {{topk_explorer[model_id=r2_retrained,k=100,window=all].break_even_ratio|dec2}}: if a missed failure costs more than that relative to a false alarm, the model pays off. For r = {{meta.explorer.r_default|int}}, net savings are {{topk_explorer[model_id=r2_retrained,k=100,window=all].net_savings_r10|int}} units.
+For costs, a false alarm is the unit of cost and r says how many times more a missed failure costs than a false alarm: `net = caught × (r − 1) − fp_episodes`, and the break-even ratio is `r* = 1 + fp_episodes / caught`. At this budget r* = {{topk_explorer[model_id=r2_retrained,k=100,window=all].break_even_ratio|dec2}}: if a missed failure costs more than that relative to a false alarm, the model pays off. For r = {{meta.explorer.r_default|int}}, net savings are {{topk_explorer[model_id=r2_retrained,k=100,window=all].net_savings_r10|int}} false-alarm units, against {{topk_explorer[model_id=r0_composite,k=100,window=all].net_savings_r10|int}} for the R0 rule at the same budget.
 
 As the budget grows, recall rises and precision falls: from K = {{topk_explorer[model_id=r2_retrained,k=50,window=all].k|int}} to K = {{topk_explorer[model_id=r2_retrained,k=350,window=all].k|int}}, the share of events caught rises from {{topk_explorer[model_id=r2_retrained,k=50,window=all].disk_recall|pct1}} to {{topk_explorer[model_id=r2_retrained,k=350,window=all].disk_recall|pct1}} while alarm precision drops from {{topk_explorer[model_id=r2_retrained,k=50,window=all].alarm_precision|pct2}} to {{topk_explorer[model_id=r2_retrained,k=350,window=all].alarm_precision|pct2}}.
 
@@ -135,7 +133,7 @@ Because the label arrives {{meta.label.horizon_days|int}} days late, monitoring 
 - The K curve is not continuous; the replay was run only at the explorer's stops.
 - Live scores for the snapshot day have no labels yet, so they are not used on this page.
 - In SHAP the largest contribution comes from the model identity (canonical_model). That is not a mechanism but a proxy for model-level base risk; the values are on the subsampled log-odds scale and come from the Fold {{meta.split.showcase.fold|int}} model, not the final model.
-- Survival curves, location hot spots and multiple-testing corrections were left out of this page; for age-related risk, AFR by age band tells the same story.
+- Survival curves, location hot spots and multiple-testing corrections were left out of this page to keep the focus on fixed-budget failure prioritisation.
 
 What I would do differently:
 
@@ -148,13 +146,4 @@ What I would do differently:
 
 Inputs are frozen: {{meta.scope.n_marts|int}} Parquet marts whose SHA-256 digests are recorded in the manifest, plus the metrics and feature-schema files under models/v1. The script that produces this page's data first validates the mart contract, then writes the JSON files. Row counts, totals, ratio identities and the replay rows from the plan table are checked with asserts; if any of them fails, no file is written. At the end of the run the contract is validated again and the inputs' SHA-256 digests are checked to be unchanged. Every number in the text is rendered from these JSON files.
 
-To reproduce:
-
-```
-.venv\Scripts\python.exe scripts\mart_contracts.py --validate
-.venv\Scripts\python.exe scripts\export_site_json.py --check
-```
-
-> **DRAFT: to be reviewed by the author before publication.** Only the author can confirm which checks were done personally. This section must be edited by the author before merging to main; the text below is a proposal.
-
-I wrote most of the code with AI assistance, and I say so openly. My job was to decide which numbers were publishable: I compared the numbers in the planning document against the frozen files and corrected or dropped the ones that did not hold (boot row count, monthly O/E values, PSI). I can derive the prior correction, net savings and break-even formulas by hand. What I do not claim is also clear: there was no hyperparameter search, live scores are unlabelled, and only PR-AUC has a confidence interval.
+Most of the code and verification scaffolding was written with AI assistance; scoping decisions, data-trap filtering, metric validation, and claim boundaries were owned by the author. The prior correction, net-savings, and break-even (r*) formulas can be derived by hand. Explicit non-claims remain clear: no hyperparameter search was run, live snapshot scores are unlabelled, and confidence intervals exist only for PR-AUC.

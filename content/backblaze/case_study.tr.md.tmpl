@@ -2,11 +2,9 @@
 
 Backblaze'in herkese açık Drive Stats verisi bu çalışmada {{meta.scope.n_days|int}} takvim günü ({{meta.scope.min_date|date}} – {{meta.scope.max_date|date}}) ve {{meta.scope.raw_rows|int}} günlük disk kaydı kapsıyor. Analizin konusu veri HDD'leri: {{meta.scope.data_hdd_drive_days|int}} drive-day, {{meta.scope.data_hdd_models|int}} kanonik model, {{meta.scope.data_hdd_brands|int}} marka ve {{meta.scope.failures|int}} arıza satırı.
 
-Bu sayfa bir model vitrini değil. Her bölüm sonucu belirleyen bir kısıtı ele alıyor: nadir ve durağan olmayan taban oran, pek çok arızadan önce sessiz kalan SMART sayaçları, ileriye bakan etiket, alt örneklemenin bozduğu olasılık ölçeği ve sabit bir ekip kapasitesi. Varılan sonuç ölçülü: günde {{topk_explorer[model_id=r2_retrained,k=100,window=all].k|int}} alarmlık bir bütçeyle yeniden eğitilen LightGBM, {{topk_explorer[model_id=r2_retrained,k=100,window=all].n_days|int}} günlük replay'de {{topk_explorer[model_id=r2_retrained,k=100,window=all].n_events|int}} arıza olayından {{topk_explorer[model_id=r2_retrained,k=100,window=all].caught|int}} tanesini önceden işaretledi.
+Bu sayfa bir model vitrini değil. Her bölüm sonucu belirleyen bir kısıtı ele alıyor: nadir ve durağan olmayan taban oran, pek çok arızadan önce sessiz kalan SMART sayaçları, ileriye bakan etiket, alt örneklemenin bozduğu olasılık ölçeği ve sabit bir ekip kapasitesi. Varılan sonuç ölçülü: günde {{topk_explorer[model_id=r2_retrained,k=100,window=all].k|int}} alarmlık bir bütçeyle yeniden eğitilen LightGBM, {{topk_explorer[model_id=r2_retrained,k=100,window=all].n_days|int}} günlük replay'de {{topk_explorer[model_id=r2_retrained,k=100,window=all].n_events|int}} arıza olayından {{topk_explorer[model_id=r2_retrained,k=100,window=all].caught|int}} tanesini önceden işaretledi. Aynı bütçede basit sayaç kuralı (R0) {{topk_explorer[model_id=r0_composite,k=100,window=all].caught|int}} olay ({{topk_explorer[model_id=r0_composite,k=100,window=all].ticket_precision|pct1}} bilet kesinliği) yakalarken, yeniden eğitilen LightGBM {{topk_explorer[model_id=r2_retrained,k=100,window=all].caught|int}} olaya ({{topk_explorer[model_id=r2_retrained,k=100,window=all].ticket_precision|pct1}} bilet kesinliği) çıktı.
 
 <!-- slot:kpis -->
-
-Sayfadaki her sayı, dondurulmuş veri martlarından ve model metrik dosyasından üretilen JSON'dan okunuyor; metinde elle yazılmış sayı yok.
 
 ## Veri tuzakları
 
@@ -100,7 +98,7 @@ Kaşif ise tüm pencerelerde koşulan replay'i kullanıyor: tüm filo, örneklem
 
 Günde {{topk_explorer[model_id=r2_retrained,k=100,window=all].k|int}} alarm yuvası bu sürede {{topk_explorer[model_id=r2_retrained,k=100,window=all].n_episodes|int}} bilet üretti ve doğru çıkan biletlerin payı {{topk_explorer[model_id=r2_retrained,k=100,window=all].ticket_precision|pct1}}. Bu, her gün K disk değiştirmek demek değil. Aynı bütçede {{topk_explorer[model_id=r2_retrained,k=100,window=all].n_events|int}} arıza olayından {{topk_explorer[model_id=r2_retrained,k=100,window=all].caught|int}} tanesi yakalandı ({{topk_explorer[model_id=r2_retrained,k=100,window=all].disk_recall|pct1}}). Alarm günlerinin kesinliği ayrı bir ölçü: {{topk_explorer[model_id=r2_retrained,k=100,window=all].alarm_precision|pct2}}, yani taban orana göre yaklaşık {{topk_explorer[model_id=r2_retrained,k=100,window=all].alarm_lift|x1}} lift. Medyan öncülük süresi ({{topk_explorer[model_id=r2_retrained,k=100,window=all].median_lead_days|int}} gün) yalnızca yakalanan arızalarda ölçülüyor ve etiket gereği {{meta.label.horizon_days|int}} günle sınırlı; öngörü gücü göstergesi değil.
 
-Maliyet hesabında yanlış alarm maliyetin birimi ve r, kaçırılan bir arızanın yanlış alarma göre kaç kat pahalı olduğunu gösteriyor: `net = caught × (r − 1) − fp_episodes` ve başabaş oranı `r* = 1 + fp_episodes / caught`. Bu bütçede r* = {{topk_explorer[model_id=r2_retrained,k=100,window=all].break_even_ratio|dec2}}: kaçırılan arıza yanlış alarma göre bundan daha pahalıysa model kâra geçer. r = {{meta.explorer.r_default|int}} için net tasarruf {{topk_explorer[model_id=r2_retrained,k=100,window=all].net_savings_r10|int}} birim.
+Maliyet hesabında yanlış alarm maliyetin birimi ve r, kaçırılan bir arızanın yanlış alarma göre kaç kat pahalı olduğunu gösteriyor: `net = caught × (r − 1) − fp_episodes` ve başabaş oranı `r* = 1 + fp_episodes / caught`. Bu bütçede r* = {{topk_explorer[model_id=r2_retrained,k=100,window=all].break_even_ratio|dec2}}: kaçırılan arıza yanlış alarma göre bundan daha pahalıysa model kâra geçer. r = {{meta.explorer.r_default|int}} için net tasarruf {{topk_explorer[model_id=r2_retrained,k=100,window=all].net_savings_r10|int}} yanlış alarm birimi; aynı bütçede R0 kuralında {{topk_explorer[model_id=r0_composite,k=100,window=all].net_savings_r10|int}} birim.
 
 Bütçe büyüdükçe recall artıyor, kesinlik düşüyor: K = {{topk_explorer[model_id=r2_retrained,k=50,window=all].k|int}} ile K = {{topk_explorer[model_id=r2_retrained,k=350,window=all].k|int}} arasında yakalanan olay payı {{topk_explorer[model_id=r2_retrained,k=50,window=all].disk_recall|pct1}} değerinden {{topk_explorer[model_id=r2_retrained,k=350,window=all].disk_recall|pct1}} değerine çıkarken alarm kesinliği {{topk_explorer[model_id=r2_retrained,k=50,window=all].alarm_precision|pct2}} değerinden {{topk_explorer[model_id=r2_retrained,k=350,window=all].alarm_precision|pct2}} değerine iniyor.
 
@@ -135,7 +133,7 @@ Etiket {{meta.label.horizon_days|int}} gün gecikmeli geldiği için izleme anl�
 - K eğrisi sürekli değil; replay yalnızca kaşifteki duraklarda koşuldu.
 - Anlık görüntü gününe ait canlı skorların etiketi henüz oluşmadı; bu sayfada kullanılmadı.
 - SHAP'ta en büyük katkı model kimliğinden (canonical_model) geliyor. Bu bir mekanizma değil, model bazlı taban riskin vekili; değerler örneklenmiş log-odds ölçeğinde ve Fold {{meta.split.showcase.fold|int}} modelinden, final modelden değil.
-- Sağkalım eğrileri, konum sıcak noktaları ve çoklu test düzeltmeleri bu sayfaya alınmadı; yaşa bağlı risk için yaş bandına göre AFR aynı hikayeyi anlatıyor.
+- Sağkalım eğrileri, konum sıcak noktaları ve çoklu test düzeltmeleri, odağı sabit bütçeli arıza önceliklendirmesinde tutmak için bu sayfaya alınmadı.
 
 Neyi farklı yapardım:
 
@@ -148,13 +146,4 @@ Neyi farklı yapardım:
 
 Girdiler dondurulmuş: SHA-256 özetleri manifestte kayıtlı {{meta.scope.n_marts|int}} Parquet martı ile models/v1 altındaki metrik ve özellik şeması dosyaları. Bu sayfanın verisini üreten betik önce mart sözleşmesini doğruluyor, sonra JSON dosyalarını üretiyor. Satır sayıları, toplamlar, oran kimlikleri ve plan tablosundaki replay satırları assert ile denetleniyor; biri tutmazsa hiçbir dosya yazılmıyor. Çalışmanın sonunda sözleşme yeniden doğrulanıyor ve girdilerin SHA-256 özetlerinin değişmediği kontrol ediliyor. Metindeki her sayı bu JSON dosyalarından render ediliyor.
 
-Yeniden üretmek için:
-
-```
-.venv\Scripts\python.exe scripts\mart_contracts.py --validate
-.venv\Scripts\python.exe scripts\export_site_json.py --check
-```
-
-> **TASLAK: yayından önce yazar tarafından gözden geçirilecek.** Hangi kontrollerin bizzat yapıldığını yalnızca yazar doğrulayabilir. Bu bölüm main dalına birleştirilmeden önce yazar tarafından düzenlenmeli; aşağıdaki metin bir öneridir.
-
-Kodun büyük kısmını yapay zeka yardımıyla yazdım ve bunu açıkça belirtiyorum. Benim işim hangi sayının yayınlanabilir olduğuna karar vermekti: plan dokümanındaki sayıları dondurulmuş dosyalarla karşılaştırdım ve tutmayanları (boot satır sayısı, aylık O/E değerleri, PSI) düzelttim ya da çıkardım. Prior düzeltmesi, net tasarruf ve başabaş formüllerini elle türetebilirim. İddia etmediklerim de belli: hiperparametre araması yok, canlı skorlar etiketsiz, güven aralığı yalnızca PR-AUC'de var.
+Kod ve doğrulama iskeletinin önemli bir kısmı yapay zeka yardımıyla üretildi; kapsam sınırları, veri tuzaklarının ayıklanması, metrik doğrulaması ve iddiaların çerçevelenmesi yazar tarafından yapıldı. Öncül (prior) düzeltmesi, net tasarruf ve başabaş (r*) formülleri elle türetilebilir. İddia edilmeyen sınırlar açık: hiperparametre araması yapılmadı, canlı skorlar etiketsiz ve güven aralığı yalnızca PR-AUC için hesaplandı.
