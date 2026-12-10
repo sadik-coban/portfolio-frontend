@@ -461,6 +461,50 @@ export const BACKBLAZE_GLOSSARY_TERMS: BackblazeGlossaryTerm[] = [
             en: ['drifts', 'drift'],
         },
     },
+    {
+        id: 'erasure-coding',
+        category: 'operations',
+        tr: {
+            title: 'Erasure Coding',
+            alias: 'Parçalı Yedeklilik (Reed-Solomon / LRC)',
+            short: 'Veriyi parçalara ve parite bloklarına bölerek farklı disk ve raflara dağıtan hata toleransı katmanı.',
+            detail: 'Bir veya birkaç disk hiç uyarı vermeden aniden ölse bile veri kaybı yaşanmamasını sağlar. Makine öğrenmesi bu yedeklilik katmanını tamamlar: disk hâlâ okunabilirken veriyi kopyalayarak ağır yeniden inşa (rebuild) maliyetini azaltır.',
+            inReport: 'Backblaze 17+3 Vault mimarisinde ve büyük bulut kümelerinde veri korumanın temel katmanıdır.',
+        },
+        en: {
+            title: 'Erasure Coding',
+            alias: 'Striped Redundancy (Reed-Solomon / LRC)',
+            short: 'Fault-tolerance layer that splits data and parity blocks across multiple drives and racks.',
+            detail: 'Prevents data loss when one or more drives die without warning, up to the parity limit. Machine learning complements it by proactively draining failing drives before expensive rebuilds are triggered.',
+            inReport: 'Core data-protection layer in Backblaze’s 17+3 Vaults and hyperscale storage clusters.',
+        },
+        patterns: {
+            tr: ['Erasure Coding'],
+            en: ['Erasure Coding'],
+        },
+    },
+    {
+        id: 'gray-failure',
+        category: 'operations',
+        tr: {
+            title: 'Gray Failure',
+            alias: 'Kısmi / Sessiz Performans Çöküşü',
+            short: 'Tamamen arızalanmadığı halde yüksek I/O gecikmesi veya aralıklı hata üreten yarı bozuk disk durumu.',
+            detail: 'Disk tamamen ölmediği için klasik sağlık kontrolleri bunu kaçırabilir ama servis gecikmesini (tail latency) bozar. Bulut sağlayıcıları günlük SMART verisine ek olarak işletim sistemi I/O gecikmesi ve SCSI hata günlükleriyle bu durumu yakalar.',
+            inReport: 'Kamuya açık Backblaze Drive Stats verisinde I/O gecikmesi ve SCSI logları bulunmadığı için bu çalışma günlük SMART sınırıyla değerlendirilir.',
+        },
+        en: {
+            title: 'Gray Failure',
+            alias: 'Partial Degradation',
+            short: 'A drive that has not failed outright but causes severe I/O tail latency or intermittent errors.',
+            detail: 'Often missed by binary health checks even while degrading user latency. Cloud providers combine live I/O latency and OS/SCSI logs with SMART telemetry to detect it early.',
+            inReport: 'Public Backblaze Drive Stats omits I/O latency and SCSI logs, setting the natural signal boundary of this study.',
+        },
+        patterns: {
+            tr: ['gray failure'],
+            en: ['gray failure'],
+        },
+    },
 ];
 
 export const BACKBLAZE_GLOSSARY_BY_ID: Record<string, BackblazeGlossaryTerm> = Object.fromEntries(
