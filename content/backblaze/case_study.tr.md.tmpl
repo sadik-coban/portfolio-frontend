@@ -155,9 +155,3 @@ Neyi farklı yapardım:
 - Kesinlik ve recall için de bootstrap aralıkları eklerdim.
 - Kalibratörü ayrı bir pencerede fit edip başka bir pencerede raporlardım.
 - Maliyet oranını sahadan, gerçek değişim ve kesinti maliyetleriyle alırdım.
-
-## Yeniden üretilebilirlik ve yapay zeka beyanı
-
-Girdiler dondurulmuş: SHA-256 özetleri manifestte kayıtlı {{meta.scope.n_marts|int}} Parquet martı ile models/v1 altındaki metrik ve özellik şeması dosyaları. Bu sayfanın verisini üreten betik önce mart sözleşmesini doğruluyor, sonra JSON dosyalarını yazıyor. Satır sayıları, toplamlar, oran özdeşlikleri ve plan tablosundaki replay satırları assert ile denetleniyor; biri tutmazsa hiçbir dosya yazılmıyor. Çalıştırmanın sonunda sözleşme yeniden doğrulanıyor ve girdilerin SHA-256 özetlerinin değişmediği kontrol ediliyor. Metindeki her sayı bu JSON dosyalarından render ediliyor.
-
-Kod ve doğrulama iskeletinin çoğu yapay zeka yardımıyla üretildi; yazar ise kapsamı sınırladı, veri tuzaklarını ayıkladı, metrikleri doğruladı ve iddiaları çerçeveledi. Prior düzeltmesi, net tasarruf ve başabaş (r*) formülleri elle türetilebilir. Yukarıda sayılan sınırlar aynen geçerli: hiperparametre araması yapılmadı, canlı skorlar etiketsiz ve güven aralığı yalnızca PR-AUC için hesaplandı.

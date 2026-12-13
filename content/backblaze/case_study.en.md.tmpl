@@ -155,9 +155,3 @@ What I would do differently:
 - Add bootstrap intervals for precision and recall as well.
 - Fit the calibrator on one window and report it on another.
 - Take the cost ratio from the field, with real replacement and downtime costs.
-
-## Reproducibility and AI disclosure
-
-Inputs are frozen: {{meta.scope.n_marts|int}} Parquet marts whose SHA-256 digests are recorded in the manifest, plus the metrics and feature-schema files under models/v1. The script that produces this page's data first validates the mart contract, then writes the JSON files. Row counts, totals, ratio identities and the replay rows from the plan table are checked with asserts; if any of them fails, no file is written. At the end of the run the script validates the contract again and checks that the inputs' SHA-256 digests have not changed. Every number in the text is rendered from these JSON files.
-
-Most of the code and verification scaffolding was written with AI assistance; the author set the scope, sorted out the data traps, validated the metrics, and defined the claim boundaries. The prior correction, net-savings, and break-even (r*) formulas can be derived by hand. The limits listed above apply unchanged: no hyperparameter search was run, live snapshot scores are unlabelled, and confidence intervals exist only for PR-AUC.
