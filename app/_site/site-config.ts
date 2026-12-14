@@ -91,7 +91,7 @@ export const site = {
             title: { en: 'Used Car Market Analysis', tr: 'İkinci El Araç Piyasası Analizi' },
             description: {
                 en: 'A car-price prediction system built on LightGBM with TF-IDF+SVD text features: scraping, deduplication, leak-free 5-fold evaluation, vehicle-adaptive scale intervals, forward testing, SHAP explainability, and a FastAPI serving layer.',
-                tr: 'LightGBM ve TF-IDF+SVD metin öznitelikleriyle kurulmuş araç fiyat tahmini sistemi: veri toplama, tekilleştirme, sızıntısız 5-fold değerlendirme, araca özel ölçek aralığı, ileri test, SHAP açıklanabilirliği ve FastAPI servis katmanı.',
+                tr: 'LightGBM ve TF-IDF+SVD metin öznitelikleriyle kurulmuş araç fiyat tahmini sistemi: veri toplama, tekrar eden kayıtların temizlenmesi, sızıntısız 5-fold değerlendirme, araca özel ölçek aralığı, ileri test, SHAP açıklanabilirliği ve FastAPI servis katmanı.',
             },
         },
         '/projects/car-price/dashboard': {

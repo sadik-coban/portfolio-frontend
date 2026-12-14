@@ -98,7 +98,7 @@ export default function FinalOverview({ initialData }: Props) {
                     { v: pctFmt(win.mape, 2), k: 'MAPE · OOF', n: L('ortalama mutlak % hata', 'mean abs. % error'), teal: true },
                     { v: fmtDec(win.r2, 4), k: 'R² · OOF', n: L('açıklanan varyans', 'variance explained'), teal: true },
                     { v: fmtK(win.mae, loc), k: 'MAE', n: `${fmtK(win.medae, loc)} ${L('medyan mutlak hata', 'median abs. error')}`, teal: true },
-                    { v: fmtN(ov.n_listings, loc), k: L('ilan', 'listings'), n: L('tekilleştirilmiş · TR plakalı', 'deduped · TR-plated') },
+                    { v: fmtN(ov.n_listings, loc), k: L('ilan', 'listings'), n: L('benzersiz · TR plakalı', 'unique · TR-plated') },
                 ].map((m) => (
                     <div key={m.k + m.v} className={`${S.card} px-4 pb-3 pt-[15px]`}>
                         <div className={`${S.mono} text-[22px] font-bold leading-none tracking-[-0.02em] sm:text-[28px] ${m.teal ? 'text-[#047857]' : 'text-[#1a1a1a]'}`}>{m.v}</div>
@@ -337,7 +337,7 @@ export default function FinalOverview({ initialData }: Props) {
                 </p>
 
                 <div className={`${S.card} mb-4 p-4`}>
-                    <div className={`${S.cap} mb-3`}>{L('tarama → tekilleştirme', 'scrape → dedup')}</div>
+                    <div className={`${S.cap} mb-3`}>{L('tarama → tekrar temizliği', 'scrape → dedup')}</div>
                     <div className="mb-2 flex items-center gap-3">
                         <div className="flex h-[34px] w-full items-center rounded-[8px] bg-[#c9c6bf] px-3 font-mono text-[12.5px] font-semibold text-white">
                             {fmtN(ov.n_raw, loc)} {L('ham satır', 'raw rows')}
@@ -351,7 +351,7 @@ export default function FinalOverview({ initialData }: Props) {
                     </div>
                     <p className="mt-3 text-[12.5px] leading-[1.55] text-[#5f5f5a]">
                         {L(
-                            `Aradaki ${fmtN(residue, loc)} satır aynı ilanın sonraki taramalardaki tekrarıdır. Tekilleştirme 5-fold bölünmeden önce çalıştığı için aynı ilan farklı katlara sızmaz.`,
+                            `Aradaki ${fmtN(residue, loc)} satır aynı ilanın sonraki taramalardaki tekrarıdır. Tekrar eden kayıtlar 5-fold bölünmeden önce temizlendiği için aynı ilan farklı katlara sızmaz.`,
                             `The ${fmtN(residue, loc)} excluded rows are repeat scrapes of the same ads. Deduplication runs before the 5-fold split so no listing straddles train and validation folds.`,
                         )}
                     </p>
@@ -377,7 +377,7 @@ export default function FinalOverview({ initialData }: Props) {
                     {[
                         L('hedef log1p(fiyat)', 'target log1p(price)'),
                         L('5-fold kat dışı · sızıntısız', '5-fold OOF · leak-free'),
-                        L('bölünmeden önce tekilleştirme', 'dedup before split'),
+                        L('bölünmeden önce tekrar temizliği', 'dedup before split'),
                         ov.price && `P10–P90 ${fmtM(ov.price.p10)} – ${fmtM(ov.price.p90)}`,
                         L('hedonik + LOFO + SHAP', 'hedonic + LOFO + SHAP'),
                         L('ölçek aralığı + ileri test', 'scale interval + forward test'),

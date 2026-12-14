@@ -120,8 +120,8 @@ export default function FinalHome({
     const car = {
         title: L('İkinci El Araç Piyasası Analizi', 'Used Car Market Analysis'),
         summary: L(
-            'Türkiye ikinci el pazarından toplanıp tekilleştirilmiş BMW ve Audi ilanları üzerinde LightGBM ve TF-IDF+SVD ile kurduğum fiyat tahmin sistemi. Kat dışı hata değerlendirmesi, araca özel %90 aralıklar, SHAP analizi ve canlı FastAPI servisi içerir.',
-            'Pricing system I built on deduplicated Turkish BMW and Audi listings with LightGBM and TF-IDF+SVD text features. It includes out-of-fold error evaluation, vehicle-adaptive 90% intervals, SHAP explanations, and a live FastAPI backend.',
+            'Türkiye’deki 29.988 tekil BMW ve Audi ilanı üzerinden çalışan canlı ikinci el fiyatlama aracı. Klasik emsal karşılaştırmasına göre tahmin hatasını %43 azaltır; her araç için tahmini fiyat, araca özel %90 fiyat aralığı, 10 üzerinden güven puanı ve fiyatın nedenini gösterir.',
+            'Live used-car valuation tool built on 29,988 unique Turkish BMW and Audi listings. Cuts pricing error by 43% compared with manual comparable lookups, showing an estimated price, a car-specific 90% price range, an out-of-10 confidence score, and what drives the price.',
         ),
         links: [
             { label: L('Genel bakış', 'Overview'), href: '/projects/car-price' },
@@ -135,11 +135,14 @@ export default function FinalHome({
         title: 'MFF: Meta Fuzzy Functions',
         badge: 'CRAN · R',
         summaryPre: L(
-            'Bulanık meta-topluluk modellemesi için CRAN’de yayımlanan bir R paketi. Birden fazla temel öğrenicinin tahminlerini, doğrulama tahmin uzayında öğrenilen üyelik ağırlıklarıyla birleştirir. Hiperparametre ayarı ve değerlendirme için hazır iş akışları da içerir. Paketi ',
-            'CRAN R package for fuzzy meta-ensemble modelling. Combines predictions from multiple base learners using membership weights learned in validation prediction space, with built-in tuning and evaluation workflows. Written by ',
+            'Bulanık meta-topluluk modellemesi için CRAN’de yayımlanan bir R paketi. Birden fazla temel öğrenicinin tahminlerini, doğrulama tahmin uzayında öğrenilen üyelik ağırlıklarıyla birleştirir. Hiperparametre ayarı ve değerlendirme için hazır iş akışları da içerir. Ana yazarı ',
+            'CRAN R package for fuzzy meta-ensemble modelling. Combines predictions from multiple base learners using membership weights learned in validation prediction space, with built-in tuning and evaluation workflows. Lead-authored by ',
         ),
         summaryAuthor: 'Nihat Tak',
-        summaryPost: L(' yazdı; ben katkıda bulunan (ctb) olarak yer alıyorum.', '; I am a contributor (ctb).'),
+        summaryPost: L(
+            ' olan bu paketin geliştirilmesine TÜBİTAK 1001 projesi kapsamında katkıda bulundum.',
+            '; I contributed to developing the package under a TÜBİTAK 1001 research project.',
+        ),
         links: [
             { label: 'CRAN', href: 'https://cran.r-project.org/package=MFF' },
             { label: L('PDF kılavuz', 'PDF manual'), href: 'https://cran.r-project.org/web/packages/MFF/MFF.pdf' },

@@ -168,7 +168,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
             alias: 'Cross-Validation',
             short: 'Veriyi 5 kata bölüp modeli her turda 4 katla eğiten ve kalan katta test eden yöntem.',
             detail: 'Sonucun tek bir eğitim/test bölünmesinin şansına bağlı kalmaması için veri 5 kata ayrılır. Her kat sırayla test kümesi olur; model ve TF-IDF dönüşümleri her turda kalan 4 kat üzerinde sıfırdan eğitilir.',
-            inReport: 'Tekilleştirilmiş 29.988 ilan üzerinde uygulanır; aynı ilanın eski ve yeni kopyaları farklı katlara düşemez.',
+            inReport: 'Tekrar eden kayıtlardan arındırılmış 29.988 ilan üzerinde uygulanır; aynı ilanın eski ve yeni kopyaları farklı katlara düşemez.',
         },
         en: {
             title: '5-fold Cross-Validation (CV)',
@@ -209,7 +209,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
         tr: {
             title: 'Veri Sızıntısı (Data Leakage)',
             short: 'Test veya doğrulama bilgisinin eğitime karışıp model başarısını yapay biçimde yüksek göstermesi.',
-            detail: 'Örneğin aynı ilanın farklı taramalardaki kopyalarının hem eğitime hem teste düşmesi veya TF-IDF sözlüğünün tüm veriyle kurulması sızıntı yaratır. Bu projede sızıntı, ilan numarasına göre tekilleştirme ve kat içinde kurulan metin dönüşümleriyle azaltılır (farklı ilan numarasıyla yeniden yayımlanan araçlar ayıklanmamıştır).',
+            detail: 'Örneğin aynı ilanın farklı taramalardaki kopyalarının hem eğitime hem teste düşmesi veya TF-IDF sözlüğünün tüm veriyle kurulması sızıntı yaratır. Bu projede sızıntı, ilan numarasına göre tekrar eden kayıtların temizlenmesi ve kat içinde kurulan metin dönüşümleriyle azaltılır (farklı ilan numarasıyla yeniden yayımlanan araçlar ayıklanmamıştır).',
             inReport: '45.159 ham satır ilan numarasına göre 29.988 tekil ilana indirilir; böylece birden çok taramada görülen 10.831 ilanın kopyaları farklı katlara düşmez.',
         },
         en: {
