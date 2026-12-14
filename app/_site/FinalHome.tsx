@@ -170,8 +170,9 @@ export default function FinalHome({
 
                 <header className="relative z-10 mx-auto flex w-full max-w-[1040px] items-center justify-between px-6 py-5">
                     <Monogram />
-                    <nav className="flex items-center gap-5 text-[13.5px] font-medium text-[#5f5f5a]">
+                    <nav className="flex items-center gap-3.5 text-[13.5px] font-medium text-[#5f5f5a] sm:gap-5">
                         <a href="#work" onClick={(e) => jumpToSection(e, 'work')} className="hover:text-[#1a1a1a] transition-colors">{L('Çalışmalar', 'Work')}</a>
+                        <a href="#experience" onClick={(e) => jumpToSection(e, 'experience')} className="hover:text-[#1a1a1a] transition-colors">{L('Deneyim', 'Experience')}</a>
                         <a href="#about" onClick={(e) => jumpToSection(e, 'about')} className="hover:text-[#1a1a1a] transition-colors">{L('Hakkımda', 'About')}</a>
                         <a href={site.social.github} target="_blank" rel="noopener noreferrer" className="hidden sm:inline hover:text-[#1a1a1a] transition-colors">GitHub ↗</a>
                         <a href={site.social.linkedin} target="_blank" rel="noopener noreferrer" className="hidden sm:inline hover:text-[#1a1a1a] transition-colors">LinkedIn ↗</a>
@@ -403,9 +404,86 @@ export default function FinalHome({
                     </article>
                 </div>
 
+                <section id="experience" className="scroll-mt-8 border-b border-[#e5e2dc] py-12">
+                    <div className="font-mono text-[11px] uppercase tracking-[0.12em] text-[#86857e]">
+                        {L('02 · Deneyim', '02 · Experience')}
+                    </div>
+
+                    <ol className="mt-5 divide-y divide-[#e5e2dc] border-y border-[#e5e2dc]">
+                        <li className="grid grid-cols-1 gap-2 py-5 md:grid-cols-[200px_1fr] md:gap-8">
+                            <div className="font-mono text-[12px] text-[#86857e]">
+                                <div>{L('Ağu 2026', 'Aug 2026')}</div>
+                                <div className="mt-0.5 text-[11px]">{L('Kartal, İstanbul', 'Istanbul, Turkey')}</div>
+                            </div>
+                            <div>
+                                <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
+                                    <h3 className="text-[15.5px] font-semibold tracking-[-0.015em] text-[#1a1a1a]">
+                                        {L('Kartal Belediyesi, Mali Hizmetler Müdürlüğü', 'Kartal Municipality, Financial Services')}
+                                    </h3>
+                                    <span className="font-mono text-[11.5px] text-[#047857]">
+                                        {L('Stajyer', 'Intern')}
+                                    </span>
+                                </div>
+                                <p className="mt-1.5 text-[14px] leading-[1.65] text-[#454540]">
+                                    {L(
+                                        'Finansal raporlama verilerindeki kalite ve tutarlılık sorunlarını tespit edip BT ekibine ilettim; bölüm harcama verilerinden hazırladığım Excel pivot tablo ve grafiklerle gelecek mali yıl bütçe planına destek verdim.',
+                                        'Reviewed departmental financial reporting data to flag quality and consistency issues for the IT team, and built Excel pivot tables and expenditure charts to support the next fiscal year’s budget plan.'
+                                    )}
+                                </p>
+                            </div>
+                        </li>
+
+                        <li className="grid grid-cols-1 gap-2 py-5 md:grid-cols-[200px_1fr] md:gap-8">
+                            <div className="font-mono text-[12px] text-[#86857e]">
+                                <div>{L('Haz 2026 – Günümüz', 'Jun 2026 – Present')}</div>
+                                <div className="mt-0.5 text-[11px]">{L('Marmara Üniversitesi', 'Marmara University')}</div>
+                            </div>
+                            <div>
+                                <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
+                                    <h3 className="text-[15.5px] font-semibold tracking-[-0.015em] text-[#1a1a1a]">
+                                        {L('DSC Marmara, Veri Bilimi Kulübü', 'DSC Marmara, Data Science Club')}
+                                    </h3>
+                                    <span className="font-mono text-[11.5px] text-[#047857]">
+                                        {L('Proje Koordinatörü', 'Project Coordinator')}
+                                    </span>
+                                </div>
+                                <p className="mt-1.5 text-[14px] leading-[1.65] text-[#454540]">
+                                    {L(
+                                        '400+ üyeli kulüpte proje döngüsünü, görev dağılımını ve diğer ekiplerle ortak çalışmaları koordine ediyor; topluluk web sitesinin ve mail altyapısının işletimini yürütüyorum.',
+                                        'Coordinate project scoping, task allocation, and cross-team initiatives for a 400+ member student club, while running the community website and transactional mail infrastructure.'
+                                    )}
+                                </p>
+                            </div>
+                        </li>
+
+                        <li className="grid grid-cols-1 gap-2 py-5 md:grid-cols-[200px_1fr] md:gap-8">
+                            <div className="font-mono text-[12px] text-[#86857e]">
+                                <div>{L('Eyl 2025 – Eki 2026', 'Sep 2025 – Oct 2026')}</div>
+                                <div className="mt-0.5 text-[11px]">{L('Marmara Üniversitesi', 'Marmara University')}</div>
+                            </div>
+                            <div>
+                                <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
+                                    <h3 className="text-[15.5px] font-semibold tracking-[-0.015em] text-[#1a1a1a]">
+                                        {L('TÜBİTAK 1001, MFF R Paketi Projesi', 'TÜBİTAK 1001, MFF R Package Project')}
+                                    </h3>
+                                    <span className="font-mono text-[11.5px] text-[#047857]">
+                                        {L('R Paketi Geliştiricisi & Araştırma', 'R Package Developer & Research')}
+                                    </span>
+                                </div>
+                                <p className="mt-1.5 text-[14px] leading-[1.65] text-[#454540]">
+                                    {L(
+                                        'Ana yazarı Nihat Tak olan ve CRAN’de yayımlanan MFF paketinin geliştirilmesine, test süreçlerinin yürütülmesine ve deneysel çalışmalara katkıda bulundum.',
+                                        'Contributed to developing, testing, and running experiments for the CRAN-published MFF ensemble package, lead-authored by Nihat Tak.'
+                                    )}
+                                </p>
+                            </div>
+                        </li>
+                    </ol>
+                </section>
+
                 <section id="about" className="scroll-mt-8 border-b border-[#e5e2dc] py-12">
                     <div className="font-mono text-[11px] uppercase tracking-[0.12em] text-[#86857e]">
-                        {L('02 · Hakkımda', '02 · About')}
+                        {L('03 · Hakkımda', '03 · About')}
                     </div>
 
                     <div className="mt-5 grid grid-cols-1 gap-10 md:grid-cols-[1.1fr_0.9fr] md:gap-12">
