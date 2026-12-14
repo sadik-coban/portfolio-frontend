@@ -97,21 +97,23 @@ export default function FinalHome({
 
     const intro = lang === 'tr' ? (
         <>
-            Marmara Üniversitesi İstatistik Bölümü 4. sınıf öğrencisiyim. İstatistiksel modelleme ve tablo verisiyle makine öğrenmesi üzerine çalışıyorum.{' '}
-            <a href="https://cran.r-project.org/package=MFF" target="_blank" rel="noopener noreferrer" className={introLinkCls}>CRAN’deki bir R paketine</a> katkıda bulunuyor,{' '}
-            <Link href={localize('/projects/car-price/predict', lang)} className={introLinkCls}>canlı API servisleri</Link>{' '}
-            geliştiriyor ve{' '}
-            <Link href={localize('/projects/car-price/report/technical', lang)} className={introLinkCls}>teknik raporlar</Link>{' '}
-            yazıyorum.
+            Marmara Üniversitesi İstatistik Bölümü 4. sınıf öğrencisiyim. İstatistiksel modelleme ve tablo verisiyle makine öğrenmesi üzerine çalışıyorum. Burada{' '}
+            <Link href={localize('/projects/car-price/predict', lang)} className={introLinkCls}>araç fiyatlama modelini</Link>{' '}
+            deneyebilir,{' '}
+            <Link href={localize('/projects/car-price/report/technical', lang)} className={introLinkCls}>analiz raporunu</Link>{' '}
+            inceleyebilir ve katkıda bulunduğum{' '}
+            <a href="https://cran.r-project.org/package=MFF" target="_blank" rel="noopener noreferrer" className={introLinkCls}>CRAN R paketine</a>{' '}
+            bakabilirsiniz.
         </>
     ) : (
         <>
-            Senior-year Statistics student at Marmara University in Istanbul. I work on statistical modelling, tabular machine learning, and shipping models as usable tools. I contribute to{' '}
-            <a href="https://cran.r-project.org/package=MFF" target="_blank" rel="noopener noreferrer" className={introLinkCls}>an R package on CRAN</a>,{' '}
-            build{' '}
-            <Link href={localize('/projects/car-price/predict', lang)} className={introLinkCls}>FastAPI services</Link>,{' '}
-            and write{' '}
-            <Link href={localize('/projects/car-price/report/technical', lang)} className={introLinkCls}>technical reports</Link>.
+            Senior-year Statistics student at Marmara University in Istanbul. I work on statistical modelling and tabular machine learning. Here you can try the{' '}
+            <Link href={localize('/projects/car-price/predict', lang)} className={introLinkCls}>car-price model</Link>,{' '}
+            read the{' '}
+            <Link href={localize('/projects/car-price/report/technical', lang)} className={introLinkCls}>technical report</Link>,{' '}
+            or view the{' '}
+            <a href="https://cran.r-project.org/package=MFF" target="_blank" rel="noopener noreferrer" className={introLinkCls}>CRAN R package</a>{' '}
+            I contribute to.
         </>
     );
 
