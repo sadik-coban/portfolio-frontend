@@ -19,7 +19,7 @@
       },
       "why": {
         "tr": "Veride en yaygın seri ve kasa: benzinli, otomatik 3 Serisi sedan, orta yaşta ve hasarsız. Diğer örnekler bununla kıyaslanabilir.",
-        "en": "The most common series and body in the data: a petrol automatic 3 Series saloon, mid-aged and undamaged. The yardstick for the others."
+        "en": "The most common series and body in the data: a petrol automatic 3 Series sedan, mid-aged and undamaged, so the other examples can be compared with it."
       },
       "year": 2020,
       "panels": {
@@ -77,8 +77,8 @@
         "en": "2014 · 231,000 km · 2 painted"
       },
       "why": {
-        "tr": "Ekonomik bant: yüksek kilometreli dizel hatchback, iki paneli boyalı. Hafif hasarın ve kilometrenin birlikte etkisi.",
-        "en": "The economy band: a high-mileage diesel hatchback with two painted panels. Light damage and mileage together."
+        "tr": "Ekonomik bant: iki paneli boyalı, yüksek kilometreli dizel hatchback; hafif hasar ve kilometre fiyatı birlikte etkiliyor.",
+        "en": "The economy band: a high-mileage diesel hatchback with two painted panels, where light damage and mileage act on the price together."
       },
       "year": 2014,
       "panels": {
@@ -137,7 +137,7 @@
       },
       "why": {
         "tr": "Fiyat aralığının üst ucu: neredeyse yeni, düşük kilometreli, hasarsız E segmenti sedan.",
-        "en": "The top of the price range: a nearly new, low-mileage, undamaged E-segment saloon."
+        "en": "The top of the price range: a nearly new, low-mileage, undamaged E-segment sedan."
       },
       "year": 2024,
       "panels": {
@@ -195,8 +195,8 @@
         "en": "2015 · 155,000 km · no damage"
       },
       "why": {
-        "tr": "Dört çeker (quattro) dizel Sportback: çekiş ve kasa tipi ötekilerden farklı, orta-üst fiyat bandı.",
-        "en": "A four-wheel-drive (quattro) diesel Sportback: drivetrain and body unlike the others, upper-middle price band."
+        "tr": "Örneklerdeki tek dört çeker araç: orta-üst fiyat bandında quattro dizel bir Sportback.",
+        "en": "The only four-wheel-drive example: a quattro diesel Sportback in the upper-middle price band."
       },
       "year": 2015,
       "panels": {
@@ -251,11 +251,11 @@
       "title": "BMW 116i Comfort",
       "subtitle": {
         "tr": "2012 · 255.000 km · 3 değişen, 2 boyalı",
-        "en": "2012 · 255,000 km · 3 replaced, 2 painted"
+        "en": "2012 · 255,000 km · 3 changed, 2 painted"
       },
       "why": {
-        "tr": "Hasarın fiyata etkisi: kaput dahil üç parçası değişmiş, iki parçası boyalı, yüksek kilometreli 1 Serisi.",
-        "en": "What damage does to price: a high-mileage 1 Series with three replaced parts, the hood among them, and two painted."
+        "tr": "Hasarın fiyata etkisi: kaput dahil üç paneli değişen, iki paneli boyalı, yüksek kilometreli bir 1 Serisi.",
+        "en": "What damage does to price: a high-mileage 1 Series with three changed panels, the hood among them, and two painted."
       },
       "year": 2012,
       "panels": {

@@ -111,7 +111,7 @@ export default function FinalOverview({ initialData }: Props) {
             {/* ── lift vs the dealer's reflex ── */}
             {base && ovb && (
                 <div className={`${S.card} mt-5 p-4`}>
-                    <div className={`${S.cap} mb-3`}>{L('emsal medyanına karşı tipik hata — MAE (₺)', 'typical error vs. the comparable median — MAE (₺)')}</div>
+                    <div className={`${S.cap} mb-3`}>{L('emsal medyanına karşı tipik hata · MAE (₺)', 'typical error vs. the comparable median · MAE (₺)')}</div>
                     {[
                         { l: L('Emsal medyanı', 'Comparable median'), sub: L(' · taban', ' · baseline'), w: 100, c: '#c9c6bf', v: fmtK(base.mae, loc), b: false },
                         { l: 'LightGBM · TF-IDF+SVD', sub: L(' · model', ' · the model'), w: (win.mae / base.mae) * 100, c: '#047857', v: fmtK(win.mae, loc), b: true },
@@ -129,8 +129,8 @@ export default function FinalOverview({ initialData }: Props) {
                     ))}
                     <p className="mt-3 max-w-[620px] text-[12.5px] leading-[1.55] text-[#5f5f5a]">
                         {L(
-                            `Modelin ortalama hatası, aynı model ve yılın medyan fiyatından %${Math.round(ovb.improvement_pct)} düşük (araç başına ${fmtK(ovb.gap_tl, loc)}). Farkı çoğunlukla km, yaş ve hasar kapatıyor.`,
-                            `The model's mean error is ${Math.round(ovb.improvement_pct)}% lower than the comparable median (${fmtK(ovb.gap_tl, loc)} per car). Beyond model and year, the gap is closed mostly by mileage, age, and damage.`,
+                            `Modelin ortalama hatası, aynı model ve yılın medyan fiyatını kullanan emsal kuralının hatasından %${Math.round(ovb.improvement_pct)} düşük (araç başına ${fmtK(ovb.gap_tl, loc)}). Model ve yılın ötesinde farkın çoğunu km, yaş ve hasar kapatıyor.`,
+                            `The model's mean error is ${Math.round(ovb.improvement_pct)}% (${fmtK(ovb.gap_tl, loc)} per car) lower than that of the comparable rule, which uses the median price of the same model and year. Beyond model and year, mileage, age, and damage close most of the gap.`,
                         )}
                     </p>
                 </div>
@@ -156,8 +156,8 @@ export default function FinalOverview({ initialData }: Props) {
                 </div>
                 <p className={`${S.lede} mb-5`}>
                     {L(
-                        'İki hat. Çevrimdışı: ilanlar bir DuckDB dosyasına ve nesne depolamadaki bir model paketine dönüşür. Çevrimiçi: FastAPI açılışta paketi belleğe alır — ham 30 bin satır arka uçtan hiç çıkmaz.',
-                        'Two tracks. Offline, listings become a DuckDB file and a serving bundle in object storage. Online, FastAPI loads that bundle into memory at boot — the raw 30K rows never leave the backend.',
+                        'Çevrimdışı tarafta ilanlar bir DuckDB dosyasına ve nesne depolamadaki bir model paketine dönüşür. Çevrimiçi tarafta FastAPI açılışta bu paketi belleğe alır; yaklaşık 30 bin ilan arka uçta kalır.',
+                        'Offline, listings become a DuckDB file and a serving bundle in object storage. Online, FastAPI loads that bundle into memory at boot, and the roughly 30K listings stay on the backend.',
                     )}
                 </p>
                 <div className={`${S.card} px-4 pb-5 pt-4`}>
@@ -181,7 +181,7 @@ export default function FinalOverview({ initialData }: Props) {
                             <Arrow />
                             <Node teal t="lgb_service" d={L('paket bellekte · thread-safe', 'bundle in memory · thread-safe')} tag={L('açılışta yüklenir', 'boot-loaded')} />
                             <Arrow />
-                            <Node teal t="predict" d={L('expm1 · %90 ölçek aralığı + 10’da N', 'expm1 · 90% scale interval + N/10')} tag={L('ölçek + güven', 'scale + hit')} />
+                            <Node teal t="predict" d={L('expm1 · %90 ölçek aralığı + 10’da N', 'expm1 · 90% scale interval + N out of 10')} tag={L('ölçek + isabet', 'scale + hit')} />
                         </div>
                     </div>
 
@@ -196,8 +196,8 @@ export default function FinalOverview({ initialData }: Props) {
                         <b className="text-[#33332f]">{L('Paket: ', 'Bundle: ')}</b>
                         <code className="rounded-[4px] bg-[#f3f1ec] px-[5px] font-mono text-[11.5px]">{'{model, scale_model, comparables, tfidf, cat_maps, feat_cols}'}</code>
                         {L(
-                            ' — 9 kategorik + 14 sayısal + serbest metin model & series → TF-IDF → TruncatedSVD (170 boyut), ayrıca araca özel ölçek modeli ve emsal sayım tablosu. Eğitim ile servis aynı ön-işleme hattını paylaşır.',
-                            ' — 9 categoricals + 14 numerics + free-text model & series → TF-IDF → TruncatedSVD (170 dims), paired with the adaptive scale model and comparable counts. Training and serving share the exact same preprocessing.',
+                            '. Model 9 kategorik ve 14 sayısal özniteliğin yanında serbest metin alanlarını da (model & series → TF-IDF → TruncatedSVD, 170 boyut) kullanır; pakette ayrıca araca özel ölçek modeli ve emsal sayım tablosu var. Eğitim ile servis aynı ön-işleme hattını paylaşır.',
+                            '. The model uses 9 categorical and 14 numeric features plus the free-text fields (model & series → TF-IDF → TruncatedSVD, 170 dims); the bundle also holds the adaptive scale model and comparable counts. Training and serving share the exact same preprocessing.',
                         )}
                     </p>
                 </div>
@@ -242,8 +242,8 @@ export default function FinalOverview({ initialData }: Props) {
                         {iv?.scale && fwd && (
                             <p className="m-0 px-4 pb-4 pt-3 text-[12.5px] text-[#5f5f5a]">
                                 {L(
-                                    `★ yalnızca MAPE kriterini kazanır; iki SVD varyantı pratikte başa baştır ve CPU’da deterministik olduğu için LightGBM servis edilir (${d.model.final_trees} ağaç). Araca özel ölçek aralığı kat dışında ${pctFmt(iv.scale.coverage_pct, 1)} (emsalsizde ${pctFmt(iv.scale.no_comparable_pct, 1)}, medyan genişlik ${pctFmt(iv.scale.width_median_pct, 1)}) kapsama verir; sonradan gelen ${fmtN(fwd.test_n, loc)} yeni ilanda ise ${pctFmt(fwd.scale_coverage_pct, 1)} seviyesinde kalır.`,
-                                    `★ wins on MAPE alone; both SVD variants tie in practice, and deterministic CPU training selects LightGBM (${d.model.final_trees} trees). Vehicle-adaptive scale intervals reach ${pctFmt(iv.scale.coverage_pct, 1)} OOF coverage (${pctFmt(iv.scale.no_comparable_pct, 1)} with zero comparables; median width ${pctFmt(iv.scale.width_median_pct, 1)}) and hold at ${pctFmt(fwd.scale_coverage_pct, 1)} on ${fmtN(fwd.test_n, loc)} unseen forward listings.`,
+                                    `★ yalnızca MAPE kriterini kazanır; iki SVD varyantı pratikte başa baştır ve CPU’da deterministik olduğu için LightGBM servis edilir (${d.model.final_trees} ağaç). Araca özel ölçek aralığı kat dışında ilanların ${pctFmt(iv.scale.coverage_pct, 1)} kadarını kapsıyor (emsalsizde ${pctFmt(iv.scale.no_comparable_pct, 1)}, medyan genişlik ${pctFmt(iv.scale.width_median_pct, 1)}); sonradan gelen ${fmtN(fwd.test_n, loc)} yeni ilanda kapsama ${pctFmt(fwd.scale_coverage_pct, 1)} düzeyine düşüyor.`,
+                                    `★ wins on MAPE alone; both SVD variants tie in practice, and LightGBM is the served model because it trains deterministically on CPU (${d.model.final_trees} trees). The vehicle-adaptive scale interval reaches ${pctFmt(iv.scale.coverage_pct, 1)} OOF coverage (${pctFmt(iv.scale.no_comparable_pct, 1)} with zero comparables; median width ${pctFmt(iv.scale.width_median_pct, 1)}) and drops to ${pctFmt(fwd.scale_coverage_pct, 1)} on ${fmtN(fwd.test_n, loc)} unseen forward listings.`,
                                 )}
                             </p>
                         )}
@@ -254,7 +254,7 @@ export default function FinalOverview({ initialData }: Props) {
             {/* ── 03 · findings ── */}
             <section className="mt-12 border-t border-[#e9e7e2] pt-9">
                 <div className="mb-2 flex items-baseline gap-3">
-                    <span className={S.n}>[03]</span><h2 className={S.h2}>{L('Veri gerçekte ne diyor', 'What the data actually says')}</h2>
+                    <span className={S.n}>[03]</span><h2 className={S.h2}>{L('Bulgular', 'Findings')}</h2>
                 </div>
                 <p className={`${S.lede} mb-5`}>
                     {L('İlan fiyatlarını yorumlarken belirleyici olan temel bulgular.', 'Core findings that change how you read an asking price.')}
@@ -265,7 +265,7 @@ export default function FinalOverview({ initialData }: Props) {
                             n: '01', t: L('Marka tek başına sinyal eklemez', "Brand adds no standalone signal"),
                             d: L(
                                 `Seri ve model bilgisinin üstüne marka eklemek ortalama hatayı yalnızca ₺${fmtN(Math.abs(abl.brand_series_model.mae - abl.series_model.mae), loc)} oynatıyor; çünkü marka zaten model adının içinde.`,
-                                `Adding brand on top of series+model shifts MAE by just ₺${fmtN(Math.abs(abl.brand_series_model.mae - abl.series_model.mae), loc)} — brand identity is already carried in the model name.`,
+                                `Adding brand on top of series+model shifts MAE by just ₺${fmtN(Math.abs(abl.brand_series_model.mae - abl.series_model.mae), loc)}, because the model name already carries the brand.`,
                             ),
                             rows: [
                                 { l: L('yalnız marka', 'brand only'), w: 100, c: '#c9c6bf', v: pctFmt(abl.brand_only.mape, 2) },
@@ -277,8 +277,8 @@ export default function FinalOverview({ initialData }: Props) {
                         hedAge && hedKm && {
                             n: '02', t: L('Aynı araç modelinde km ve yaş', 'Mileage & age within the same model'),
                             d: L(
-                                `Tipik araç merkezinde (${hed.center.age} yaş, ${fmtN(hed.center.km, loc)} km): +1 yıl ${sPct(hedAge.pct)}, +100 bin km ${sPct(hedKm.pct)} fiyat farkıyla ilişkili.`,
-                                `At the typical car (${hed.center.age} yrs, ${fmtN(hed.center.km, loc)} km): +1 year aligns with ${sPct(hedAge.pct)} and +100k km with ${sPct(hedKm.pct)}.`,
+                                `Tipik bir araçta (${hed.center.age} yaş, ${fmtN(hed.center.km, loc)} km) bir yıl fazlası ${sPct(hedAge.pct)}, 100 bin km fazlası ${sPct(hedKm.pct)} fiyat farkıyla birlikte görülüyor.`,
+                                `For a typical car (${hed.center.age} yrs, ${fmtN(hed.center.km, loc)} km), one more year goes with ${sPct(hedAge.pct)} in price and 100k more km with ${sPct(hedKm.pct)}.`,
                             ),
                             rows: [
                                 { l: L('km · +100k', 'km · +100k'), w: 100, c: '#e08a1e', v: sPct(hedKm.pct) },
@@ -289,7 +289,7 @@ export default function FinalOverview({ initialData }: Props) {
                         tierRows.length >= 3 && {
                             n: '03', t: L('Emsal medyanı nadir araçta çöküyor', 'Baseline collapses on rare cars'),
                             d: L(
-                                `Emsal medyanı ilanların ${pctFmt(tierRows[0].share_pct, 1)}’inde aynı model+yılı buluyor; emsal bittiğinde tüm yıllara veya genel medyana inince hata katlanıyor.`,
+                                `Emsal medyanı ilanların ${pctFmt(tierRows[0].share_pct, 1)}’inde aynı model ve yılda emsal buluyor; bulamadığında tüm yıllara ya da genel medyana iniyor ve hata katlanıyor.`,
                                 `The comparable median matches ${pctFmt(tierRows[0].share_pct, 1)} of listings in its exact cell; stepping down to all-years or global median multiplies the error.`,
                             ),
                             rows: tierRows.map((r: any, i: number) => ({
@@ -301,13 +301,13 @@ export default function FinalOverview({ initialData }: Props) {
                             s: L(`${pctFmt(tierRows[0].share_pct, 2)} emsalli · ${pctFmt(tierRows[1].share_pct + tierRows[2].share_pct, 2)} emsalsiz düşüş`, `${pctFmt(tierRows[0].share_pct, 2)} matched · ${pctFmt(tierRows[1].share_pct + tierRows[2].share_pct, 2)} fallback`),
                         },
                         iv?.single && iv?.scale && {
-                            n: '04', t: L('Ölçek aralığı nadir araç açığını kapatır', 'Scale model fixes rare-car coverage'),
+                            n: '04', t: L('Ölçek aralığı nadir araç açığını kapatır', 'Scale interval fixes rare-car coverage'),
                             d: L(
-                                `Sabit tek pay emsalsiz araçta kapsamayı ${pctFmt(iv.single.no_comparable_pct, 1)} düzeyine düşürürken, araca özel ölçek modeli ${pctFmt(iv.scale.no_comparable_pct, 1)} ile %90 hedefini korur.`,
-                                `A fixed margin drops to ${pctFmt(iv.single.no_comparable_pct, 1)} coverage on cars with no comparables, whereas the vehicle-adaptive scale model holds ${pctFmt(iv.scale.no_comparable_pct, 1)}.`,
+                                `Sabit tek pay emsalsiz araçta kapsamayı ${pctFmt(iv.single.no_comparable_pct, 1)} düzeyine düşürürken, araca özel ölçek aralığı ${pctFmt(iv.scale.no_comparable_pct, 1)} ile %90 hedefini korur.`,
+                                `The fixed margin drops to ${pctFmt(iv.single.no_comparable_pct, 1)} coverage on cars with no comparables, while the vehicle-adaptive scale interval holds the 90% target at ${pctFmt(iv.scale.no_comparable_pct, 1)}.`,
                             ),
                             rows: [
-                                { l: L('tek pay · emsalsiz', 'single · no comp.'), w: iv.single.no_comparable_pct, c: '#ef4444', v: pctFmt(iv.single.no_comparable_pct, 1) },
+                                { l: L('tek pay · emsalsiz', 'fixed · no comp.'), w: iv.single.no_comparable_pct, c: '#ef4444', v: pctFmt(iv.single.no_comparable_pct, 1) },
                                 { l: L('ölçek · emsalsiz', 'scale · no comp.'), w: iv.scale.no_comparable_pct, c: '#047857', v: pctFmt(iv.scale.no_comparable_pct, 1) },
                             ],
                             s: L(`girdi gruplarında ≥5 puan sapan: tek pay ${iv.single.input_groups_off_5} · ölçek ${iv.scale.input_groups_off_5}`, `input groups off ≥5 pts: fixed ${iv.single.input_groups_off_5} · scale ${iv.scale.input_groups_off_5}`),
@@ -332,7 +332,7 @@ export default function FinalOverview({ initialData }: Props) {
                 <p className={`${S.lede} mb-5`}>
                     {L(
                         `Gerçek TR plakalı ikinci el ilan sayfaları, ${ov.n_snapshots} tarama (${ov.date_start} – ${ov.date_end}), ilan başına tek kayıt.`,
-                        `Real TR-registered used-car detail pages across ${ov.n_snapshots} snapshots (${ov.date_start} – ${ov.date_end}), deduplicated to one row per listing.`,
+                        `Real TR-plated used-car detail pages across ${ov.n_snapshots} snapshots (${ov.date_start} – ${ov.date_end}), deduplicated to one row per listing.`,
                     )}
                 </p>
 
@@ -390,7 +390,7 @@ export default function FinalOverview({ initialData }: Props) {
             {/* ── 05 · stack + deep dives ── */}
             <section className="mt-12 border-t border-[#e9e7e2] pb-2 pt-9">
                 <div className="mb-4 flex items-baseline gap-3">
-                    <span className={S.n}>[05]</span><h2 className={S.h2}>{L('Teknoloji yığını ve alt sayfalar', 'Stack & deep dives')}</h2>
+                    <span className={S.n}>[05]</span><h2 className={S.h2}>{L('Teknoloji yığını ve alt sayfalar', 'Stack & pages')}</h2>
                 </div>
                 <div className="flex flex-wrap gap-2">
                     {['FastAPI', 'uvicorn', 'LightGBM', 'CatBoost', 'TreeSHAP', 'TF-IDF+SVD', 'DuckDB', 'boto3 · S3', 'Railway', 'Next.js'].map((s) => (
@@ -403,7 +403,7 @@ export default function FinalOverview({ initialData }: Props) {
                         { href: '/projects/car-price/report', t: L('Karar notu', 'Decision note'), d: L('ne yapmalı, ne kadar para', 'what to do, and what it is worth') },
                         { href: '/projects/car-price/report/technical', t: L('Teknik rapor', 'Technical report'), d: L('protokol, ölçek aralığı ve SHAP', 'protocol, scale interval & SHAP') },
                         { href: '/projects/car-price/predict', t: L('Canlı tahmin', 'Live prediction'), d: L('/api/predict’i dene', 'try /api/predict') },
-                        { href: '/projects/car-price/dashboard', t: L('Pazar panosu', 'Market dashboard'), d: L('sunucu-taraflı BI + TR haritası', 'server-side BI + TR map') },
+                        { href: '/projects/car-price/dashboard', t: L('Piyasa panosu', 'Market dashboard'), d: L('sunucu-taraflı BI + TR haritası', 'server-side BI + TR map') },
                     ].map((l) => (
                         <Link key={l.href} href={localize(l.href, lang)} className={`${S.card} block px-[15px] py-3 transition-colors hover:border-[#cfe8dc]`}>
                             <div className="text-[13px] font-semibold text-[#1a1a1a]">{l.t} →</div>

@@ -157,7 +157,7 @@ export function buildReportFigures(d: any, lang: Lang): Record<string, Fig> {
     // 03-quartile-error
     const qs: any[] = d.errors?.by_quartile ?? [];
     if (qs.length) {
-        const xQ = qs.map((r) => r.quarter === 'Q1' ? L('Q1 (ucuz)', 'Q1 (cheap)') : r.quarter === 'Q4' ? L('Q4 (pahalı)', 'Q4 (costly)') : r.quarter);
+        const xQ = qs.map((r) => r.quarter === 'Q1' ? L('Q1 (ucuz)', 'Q1 (cheap)') : r.quarter === 'Q4' ? L('Q4 (pahalı)', 'Q4 (expensive)') : r.quarter);
         put(
             '03-quartile-error',
             [
@@ -170,7 +170,7 @@ export function buildReportFigures(d: any, lang: Lang): Record<string, Fig> {
                     yaxis: 'y',
                 },
                 {
-                    type: 'scatter', mode: 'lines+markers', name: L('Ortalama hata (bin ₺)', 'MAE (₺K)'),
+                    type: 'scatter', mode: 'lines+markers', name: L('Ortalama mutlak hata (bin ₺)', 'MAE (₺K)'),
                     x: xQ, y: qs.map((r) => Math.round(r.mae / 1000)),
                     marker: { size: 8, color: amber }, line: { width: 2.2, color: amber }, yaxis: 'y2',
                     hovertemplate: '%{x}: ₺%{y}K<extra></extra>',
@@ -180,7 +180,7 @@ export function buildReportFigures(d: any, lang: Lang): Record<string, Fig> {
                 showlegend: true, legend: { orientation: 'h', y: 1.15, x: 0, font: { size: 10 } },
                 margin: { t: 30, r: 44, b: 30, l: 8 },
                 yaxis: { title: { text: L('Medyan |artık| (%)', 'Median |resid| (%)'), font: { size: 10 } }, rangemode: 'tozero' },
-                yaxis2: { overlaying: 'y', side: 'right', gridcolor: 'transparent', tickfont: { size: 10, color: amber }, title: { text: L('MAE (bin ₺)', 'MAE (₺K)'), font: { size: 10, color: amber } }, rangemode: 'tozero' },
+                yaxis2: { overlaying: 'y', side: 'right', gridcolor: 'transparent', tickfont: { size: 10, color: amber }, title: { text: L('Ortalama mutlak hata (bin ₺)', 'MAE (₺K)'), font: { size: 10, color: amber } }, rangemode: 'tozero' },
             }),
             290,
         );
@@ -198,11 +198,11 @@ export function buildReportFigures(d: any, lang: Lang): Record<string, Fig> {
             '04-interval-coverage',
             [
                 {
-                    type: 'bar', name: L('Eski tek pay', 'Legacy single margin'), x: cats, y: sVals, marker: { color: muted },
+                    type: 'bar', name: L('Sabit tek pay', 'Fixed margin'), x: cats, y: sVals, marker: { color: muted },
                     customdata: sVals.map((v) => pct(v, 1)), hovertemplate: '%{x}: %{customdata}<extra></extra>',
                 },
                 {
-                    type: 'bar', name: L('Ölçek modeli', 'Scale model'), x: cats, y: scVals, marker: { color: green },
+                    type: 'bar', name: L('Ölçek aralığı', 'Scale interval'), x: cats, y: scVals, marker: { color: green },
                     customdata: scVals.map((v) => pct(v, 1)), hovertemplate: '%{x}: %{customdata}<extra></extra>',
                 },
             ],
@@ -303,7 +303,7 @@ export function buildReportFigures(d: any, lang: Lang): Record<string, Fig> {
             base({
                 showlegend: true, legend: { orientation: 'h', y: 1.14, x: 0, font: { size: 10 } },
                 margin: { t: 28, r: 16, b: 36, l: 8 },
-                xaxis: { range: [40, 100], ticksuffix: '%', title: { text: L('Öngörülen ±%10 olasılığı', 'Predicted ±10% hit prob.'), font: { size: 10 } } },
+                xaxis: { range: [40, 100], ticksuffix: '%', title: { text: L('Öngörülen ±%10 isabet olasılığı', 'Predicted ±10% hit prob.'), font: { size: 10 } } },
                 yaxis: { range: [40, 100], ticksuffix: '%', title: { text: L('Gerçekleşen isabet', 'Observed hit'), font: { size: 10 } } },
                 shapes: [{ type: 'line', x0: 40, y0: 40, x1: 100, y1: 100, line: { color: '#6b6a63', width: 1, dash: 'dash' } }],
             }),
@@ -578,7 +578,7 @@ export function buildReportFigures(d: any, lang: Lang): Record<string, Fig> {
             '17-n-vs-error',
             [
                 many.length && dotTrace(many, { name: L('model (5+ ilan)', 'model (5+ listings)'), marker: { size: 6, color: green, opacity: 0.45 } }),
-                few.length && dotTrace(few, { name: L('model (1–4 ilan: birkaç ilandan, gürültülü)', 'model (1–4 listings: median from a few ads, noisy)'), marker: { size: 7, color: 'rgba(0,0,0,0)', line: { color: green, width: 1 } } }),
+                few.length && dotTrace(few, { name: L('model (1–4 ilan: birkaç ilanın medyanı, gürültülü)', 'model (1–4 listings: median of a few listings, noisy)'), marker: { size: 7, color: 'rgba(0,0,0,0)', line: { color: green, width: 1 } } }),
                 over.length && {
                     type: 'scatter', mode: 'markers',
                     x: over.map((r) => r[0]), y: over.map(() => cap + 1.5),
@@ -590,9 +590,9 @@ export function buildReportFigures(d: any, lang: Lang): Record<string, Fig> {
                 buckets.length && {
                     type: 'scatter', mode: 'lines+markers',
                     x: buckets.map((b) => b.x), y: buckets.map((b) => b.y),
-                    name: L('kova medyanı (1 · 2–4 · 5–19 · 20–99 · 100+ ilan)', 'bucket median (1 · 2–4 · 5–19 · 20–99 · 100+ listings)'),
+                    name: L('grup medyanı (1 · 2–4 · 5–19 · 20–99 · 100+ ilan)', 'bucket median (1 · 2–4 · 5–19 · 20–99 · 100+ listings)'),
                     line: { color: '#b91c1c', width: 2.4 }, marker: { size: 7, color: '#b91c1c' },
-                    customdata: buckets.map((b) => `${b.bucket} (${fmtN(b.models)} model)`),
+                    customdata: buckets.map((b) => `${b.bucket} (${fmtN(b.models)} ${L('model', 'models')})`),
                     hovertemplate: '%{customdata}: %{y:.1f}%<extra></extra>',
                 },
             ],

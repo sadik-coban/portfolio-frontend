@@ -85,8 +85,8 @@ export default function FinalHome({
             label: L('%90 Aralık', '90% Interval'),
             src: `/report-figures/car-price/home/${lang}-interval.svg`,
             caption: L(
-                'Fiyat çeyrekleri, emsalsiz ilanlar ve ileri test kapsaması',
-                'Coverage across quartiles, comparable-less cars, and forward test',
+                'Fiyat çeyreklerine göre, emsali olmayan araçlarda ve ileri testte aralık kapsaması',
+                'Interval coverage by price quartile, for cars without comparables, and on the forward test',
             ),
         },
     ];
@@ -97,29 +97,29 @@ export default function FinalHome({
 
     const intro = lang === 'tr' ? (
         <>
-            Marmara Üniversitesi İstatistik Bölümü 4. sınıf öğrencisiyim. İstatistiksel modelleme ve tablo verisiyle makine öğrenmesi üzerine çalışıyor;{' '}
-            <a href="https://cran.r-project.org/package=MFF" target="_blank" rel="noopener noreferrer" className={introLinkCls}>R paketleri</a>,{' '}
+            Marmara Üniversitesi İstatistik Bölümü 4. sınıf öğrencisiyim. İstatistiksel modelleme ve tablo verisiyle makine öğrenmesi üzerine çalışıyorum.{' '}
+            <a href="https://cran.r-project.org/package=MFF" target="_blank" rel="noopener noreferrer" className={introLinkCls}>CRAN’deki bir R paketine</a> katkıda bulunuyor,{' '}
             <Link href={localize('/projects/car-price/predict', lang)} className={introLinkCls}>canlı API servisleri</Link>{' '}
-            ve{' '}
+            geliştiriyor ve{' '}
             <Link href={localize('/projects/car-price/report/technical', lang)} className={introLinkCls}>teknik raporlar</Link>{' '}
-            geliştiriyorum.
+            yazıyorum.
         </>
     ) : (
         <>
-            Senior-year Statistics student at Marmara University in Istanbul. I work on statistical modelling, tabular machine learning, and shipping models as usable tools, from{' '}
-            <a href="https://cran.r-project.org/package=MFF" target="_blank" rel="noopener noreferrer" className={introLinkCls}>R packages on CRAN</a>{' '}
-            to{' '}
-            <Link href={localize('/projects/car-price/predict', lang)} className={introLinkCls}>FastAPI services</Link>{' '}
-            and{' '}
+            Senior-year Statistics student at Marmara University in Istanbul. I work on statistical modelling, tabular machine learning, and shipping models as usable tools. I contribute to{' '}
+            <a href="https://cran.r-project.org/package=MFF" target="_blank" rel="noopener noreferrer" className={introLinkCls}>an R package on CRAN</a>,{' '}
+            build{' '}
+            <Link href={localize('/projects/car-price/predict', lang)} className={introLinkCls}>FastAPI services</Link>,{' '}
+            and write{' '}
             <Link href={localize('/projects/car-price/report/technical', lang)} className={introLinkCls}>technical reports</Link>.
         </>
     );
 
     const car = {
-        title: L('İkinci El Araç Piyasası Fiyat Tahmini', 'Used Car Market Analysis'),
+        title: L('İkinci El Araç Piyasası Analizi', 'Used Car Market Analysis'),
         summary: L(
             'Türkiye ikinci el pazarından toplanıp tekilleştirilmiş BMW ve Audi ilanları üzerinde LightGBM ve TF-IDF+SVD ile kurduğum fiyat tahmin sistemi. Kat dışı hata değerlendirmesi, araca özel %90 aralıklar, SHAP analizi ve canlı FastAPI servisi içerir.',
-            'End-to-end pricing system built on deduplicated Turkish BMW and Audi listings with LightGBM and TF-IDF+SVD text features. Evaluates errors out-of-fold and serves vehicle-adaptive 90% intervals, SHAP explanations, and a live FastAPI backend.',
+            'Pricing system I built on deduplicated Turkish BMW and Audi listings with LightGBM and TF-IDF+SVD text features. It includes out-of-fold error evaluation, vehicle-adaptive 90% intervals, SHAP explanations, and a live FastAPI backend.',
         ),
         links: [
             { label: L('Genel bakış', 'Overview'), href: '/projects/car-price' },
@@ -133,11 +133,11 @@ export default function FinalHome({
         title: 'MFF: Meta Fuzzy Functions',
         badge: 'CRAN · R',
         summaryPre: L(
-            'Bulanık meta-topluluk modellemesi için CRAN’de yayımlanan R paketi. Birden fazla temel öğrenicinin tahminlerini doğrulama uzayında öğrenilen üyelik ağırlıklarıyla birleştirir; hiperparametre ayarı ve değerlendirme iş akışları sunar. Yazar: ',
+            'Bulanık meta-topluluk modellemesi için CRAN’de yayımlanan bir R paketi. Birden fazla temel öğrenicinin tahminlerini, doğrulama tahmin uzayında öğrenilen üyelik ağırlıklarıyla birleştirir. Hiperparametre ayarı ve değerlendirme için hazır iş akışları da içerir. Paketi ',
             'CRAN R package for fuzzy meta-ensemble modelling. Combines predictions from multiple base learners using membership weights learned in validation prediction space, with built-in tuning and evaluation workflows. Written by ',
         ),
         summaryAuthor: 'Nihat Tak',
-        summaryPost: L('; katkıda bulunan (ctb) olarak yer alıyorum.', '; I am a contributor (ctb).'),
+        summaryPost: L(' yazdı; ben katkıda bulunan (ctb) olarak yer alıyorum.', '; I am a contributor (ctb).'),
         links: [
             { label: 'CRAN', href: 'https://cran.r-project.org/package=MFF' },
             { label: L('PDF kılavuz', 'PDF manual'), href: 'https://cran.r-project.org/web/packages/MFF/MFF.pdf' },
@@ -148,8 +148,8 @@ export default function FinalHome({
         title: L('DSC Marmara Web Platformu', 'DSC Marmara Web Platform'),
         badge: L('400+ üye', '400+ members'),
         summary: L(
-            'Proje Koordinatörü olarak görev yaptığım Marmara Üniversitesi Veri Bilimi Kulübü’nün (400+ üye) iki dilli Next.js web sitesi ve altyapısı. MDX blog, Zoho Mail API, Cloudflare DNS ve Vercel üzerinde çalışır.',
-            'Bilingual Next.js website and infrastructure for Marmara University’s 400+ member Data Science Club, where I serve as Project Coordinator. Built with MDX, Zoho Mail API, Cloudflare DNS, and Vercel.',
+            'Proje Koordinatörü olduğum Marmara Üniversitesi Veri Bilimi Kulübü’nün (400+ üye) iki dilli Next.js web sitesini ve altyapısını kurup yönetiyorum. Sitede MDX, Zoho Mail API, Cloudflare DNS ve Vercel kullanılıyor.',
+            'I built and run the bilingual Next.js website and infrastructure for Marmara University’s Data Science Club (400+ members), where I am Project Coordinator. The site uses MDX, Zoho Mail API, Cloudflare DNS, and Vercel.',
         ),
         links: [
             { label: 'dscmarmara.com.tr', href: 'https://www.dscmarmara.com.tr' },
@@ -188,7 +188,7 @@ export default function FinalHome({
                             onClick={(e) => jumpToSection(e, 'work')}
                             className="inline-flex h-10 items-center rounded-[8px] bg-[#1a1a1a] px-5 text-[13.5px] font-semibold text-[#f7f6f3] transition-opacity hover:opacity-90"
                         >
-                            {L('Çalışmaları gör ↓', 'Selected work ↓')}
+                            {L('Çalışmaları gör ↓', 'View work ↓')}
                         </a>
                     </div>
                     <div className="mt-4 flex items-center justify-center gap-5 text-[13px] font-medium text-[#5f5f5a] sm:hidden">
@@ -240,7 +240,7 @@ export default function FinalHome({
                         {/* Native 2-bar MAE comparison + OOF metrics */}
                         <div className="mt-5 border-y border-[#e7e4de] py-3.5">
                             <div className="mb-2 flex items-baseline justify-between font-mono text-[10.5px] text-[#86857e]">
-                                <span>{L('5-KAT ÇAPRAZ DOĞRULAMA · MAE', '5-FOLD OUT-OF-FOLD · MAE')}</span>
+                                <span>{L('5-KAT ÇAPRAZ DOĞRULAMA · MAE', '5-FOLD CROSS-VALIDATION · MAE')}</span>
                                 <span className="font-semibold text-[#047857]">
                                     {L(`Emsale göre −%${mImpPct} hata`, `−${mImpPct}% vs. baseline`)}
                                 </span>
@@ -407,13 +407,13 @@ export default function FinalHome({
                         <div className="space-y-4 text-[14.5px] leading-[1.7] text-[#454540]">
                             <p>
                                 {L(
-                                    'Bir işi yalnızca model kurup bırakmak yerine, verinin hazırlanmasından değerlendirmesine ve pratikte gerçekten işe yarayacak hâle gelmesine kadar bütün olarak ele almayı seviyorum.',
-                                    'Rather than stopping at a standalone model, I like seeing a problem through from raw data and evaluation to something that actually works in practice.'
+                                    'Bir problemi ham veriden alıp değerlendirmeden geçirerek pratikte işe yarayan bir sonuca ulaştırmayı seviyorum.',
+                                    'I like carrying a problem from raw data and evaluation through to something that works in practice.'
                                 )}
                             </p>
                             <p>
                                 {L(
-                                    'Ağırlıklı olarak Python, R ve SQL ile çalışıyorum. Veri bilimi ve makine öğrenmesi rolleri, staj fırsatları ya da araştırma iş birlikleri için her zaman yazabilirsiniz.',
+                                    'Ağırlıklı olarak Python, R ve SQL ile çalışıyorum. Veri bilimi ya da makine öğrenmesi pozisyonları, stajlar veya araştırma iş birlikleri için bana çekinmeden yazabilirsiniz.',
                                     'I work primarily with Python, R, and SQL. Feel free to reach out about data science or ML roles, internships, or research collaborations.'
                                 )}
                             </p>

@@ -26,7 +26,7 @@ export const site = {
 
     /** Site-wide fallback meta description (pages can override below). */
     description:
-        'Personal portfolio of Sadık Çoban, a senior Statistics undergraduate at Marmara University working on statistical modelling, tabular machine learning, and verifiable data software.',
+        'Portfolio of Sadık Çoban, a senior Statistics student at Marmara University: statistical modelling and tabular ML, from a CRAN package to a live car-price API.',
 
     /** Open Graph (link-preview) defaults. Leave `image` empty for no preview image. */
     openGraph: {
@@ -34,21 +34,21 @@ export const site = {
         locale: 'en_US',
         type: 'website' as const,
         title: 'Sadık Çoban | Statistics & Machine Learning',
-        description: 'Statistical modelling, tabular machine learning, and open-source software by Sadık Çoban.',
+        description: 'Sadık Çoban’s work in statistical modelling and tabular machine learning, from a CRAN package to a live car-price API.',
         image: '', // e.g. '/og.png' (place the file in /public) — enables a large preview when set.
     },
 
     /** Twitter card. Becomes summary_large_image automatically when an image is set. */
     twitter: {
         title: 'Sadık Çoban | Statistics & Machine Learning',
-        description: 'Statistical modelling, tabular machine learning, and open-source software by Sadık Çoban.',
+        description: 'Sadık Çoban’s work in statistical modelling and tabular machine learning, from a CRAN package to a live car-price API.',
         image: '',
     },
 
     /** schema.org/Person JSON-LD, rendered in the root layout. */
     person: {
         jobTitle: 'Statistics Undergraduate',
-        description: 'Senior Statistics student at Marmara University focusing on statistical modelling, tabular machine learning, and verifiable software.',
+        description: 'Senior Statistics student at Marmara University working on statistical modelling and tabular machine learning, from a CRAN package to a live car-price API.',
         worksFor: 'DSC Marmara',
     },
 
@@ -76,22 +76,22 @@ export const site = {
         '/': {
             title: { en: 'Statistics & Machine Learning', tr: 'İstatistik ve Makine Öğrenmesi' },
             description: {
-                en: 'Senior Statistics undergraduate at Marmara University working on statistical modelling, tabular machine learning, and verifiable data software.',
-                tr: 'Marmara Üniversitesi İstatistik 4. sınıf öğrencisi. İstatistiksel modelleme, tablosal makine öğrenmesi ve çıktıları doğrulanabilir veri yazılımları.',
+                en: 'Senior Statistics student at Marmara University working on statistical modelling and tabular machine learning, from a CRAN package to a live car-price API.',
+                tr: 'Marmara Üniversitesi İstatistik 4. sınıf öğrencisi. Bir CRAN paketinden canlı araç fiyatı API’sine kadar istatistiksel modelleme ve tablo verisiyle makine öğrenmesi üzerine çalışıyor.',
             },
         },
         '/about': {
             title: { en: 'About', tr: 'Hakkımda' },
             description: {
-                en: 'About Sadık Çoban, a senior Statistics undergraduate at Marmara University contributing to CRAN package MFF and serving as Project Coordinator at DSC Marmara.',
+                en: 'About Sadık Çoban, a senior Statistics undergraduate at Marmara University who contributes to the CRAN package MFF and is Project Coordinator at DSC Marmara.',
                 tr: 'Marmara Üniversitesi İstatistik 4. sınıf öğrencisi Sadık Çoban hakkında: CRAN paketi MFF katkıları ve DSC Marmara Proje Koordinatörlüğü.',
             },
         },
         '/projects/car-price': {
             title: { en: 'Used Car Market Analysis', tr: 'İkinci El Araç Piyasası Analizi' },
             description: {
-                en: 'An end-to-end car-price prediction system on LightGBM with TF-IDF+SVD text features: scraping, deduplication, leak-free 5-fold evaluation, vehicle-adaptive scale intervals, forward testing, SHAP explainability, and a FastAPI serving layer.',
-                tr: 'LightGBM ve TF-IDF+SVD metin öznitelikleriyle kurulmuş uçtan uca araç fiyat tahmini sistemi: veri toplama, tekilleştirme, sızıntısız 5-fold değerlendirme, araca özel ölçek aralığı, ileri test, SHAP açıklanabilirliği ve FastAPI servis katmanı.',
+                en: 'A car-price prediction system built on LightGBM with TF-IDF+SVD text features: scraping, deduplication, leak-free 5-fold evaluation, vehicle-adaptive scale intervals, forward testing, SHAP explainability, and a FastAPI serving layer.',
+                tr: 'LightGBM ve TF-IDF+SVD metin öznitelikleriyle kurulmuş araç fiyat tahmini sistemi: veri toplama, tekilleştirme, sızıntısız 5-fold değerlendirme, araca özel ölçek aralığı, ileri test, SHAP açıklanabilirliği ve FastAPI servis katmanı.',
             },
         },
         '/projects/car-price/dashboard': {
@@ -104,22 +104,22 @@ export const site = {
         '/projects/car-price/predict': {
             title: { en: 'Price Prediction', tr: 'Fiyat Tahmini' },
             description: {
-                en: 'Estimate a car’s market value with a LightGBM · TF-IDF+SVD model that returns a price range, not just a point estimate.',
-                tr: 'Tek bir sayı yerine fiyat aralığı veren LightGBM · TF-IDF+SVD modeliyle bir aracın piyasa değerini tahmin edin.',
+                en: 'Estimate a car’s market value with a LightGBM · TF-IDF+SVD model. Each prediction comes with a price range around the point estimate.',
+                tr: 'LightGBM · TF-IDF+SVD modeliyle bir aracın piyasa değerini tahmin edin. Model, nokta tahminiyle birlikte bir fiyat aralığı da verir.',
             },
         },
         '/projects/car-price/report': {
-            title: { en: 'Decision Note', tr: 'Karar Notu' },
+            title: { en: 'Decision note', tr: 'Karar notu' },
             description: {
                 en: 'What the car-price model is worth in money and where not to trust it: the error against a dealer’s own rule of thumb, what moves a price, adaptive uncertainty ranges, and the cases the model cannot price.',
-                tr: 'Araç fiyat modelinin parasal karşılığı ve nerede güvenilmeyeceği: galerinin kendi refleksine karşı hata, fiyatı ne taşıyor, uyarlanabilir belirsizlik aralığı ve modelin fiyatlayamadığı durumlar.',
+                tr: 'Araç fiyat modelinin parasal karşılığı ve nerede ona güvenilmemesi gerektiği: galerinin kendi pratik hesabına kıyasla hata, fiyatı neyin belirlediği, uyarlanabilir belirsizlik aralıkları ve modelin fiyatlayamadığı durumlar.',
             },
         },
         '/projects/car-price/report/technical': {
             title: { en: 'Technical Report', tr: 'Teknik Rapor' },
             description: {
-                en: 'The protocol behind the car-price model: cleaning and leakage checks, hedonic regression, model comparison, LOFO, vehicle-adaptive scale intervals, forward testing, and SHAP explainability, read directly from site_data.json.',
-                tr: 'Araç fiyat modelinin protokolü: temizlik ve sızıntı kontrolleri, hedonik regresyon, model karşılaştırma, LOFO, araca özel ölçek aralığı, ileri test ve SHAP açıklanabilirliği (site_data.json çıktısından).',
+                en: 'The protocol behind the car-price model: cleaning and leakage checks, hedonic regression, model comparison, LOFO, vehicle-adaptive scale intervals, forward testing, and SHAP explainability.',
+                tr: 'Araç fiyat modelinin protokolü: temizlik ve sızıntı kontrolleri, hedonik regresyon, model karşılaştırma, LOFO, araca özel ölçek aralığı, ileri test ve SHAP açıklanabilirliği.',
             },
         },
         '/projects/car-price/journal': {
@@ -133,7 +133,7 @@ export const site = {
             title: { en: 'Blog', tr: 'Blog' },
             description: {
                 en: 'Notes on statistics, tabular machine learning, and the systems behind them, by Sadık Çoban.',
-                tr: 'Sadık Çoban’dan istatistik, tablosal makine öğrenmesi ve arkalarındaki sistemler üzerine notlar.',
+                tr: 'Sadık Çoban’dan istatistik, tablo verisiyle makine öğrenmesi ve arkalarındaki sistemler üzerine notlar.',
             },
         },
     } as Record<string, PageSeo>,

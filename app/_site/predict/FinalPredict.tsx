@@ -66,9 +66,9 @@ function resolveSegment(series: string, model: string): string | null {
 // and the group count columns (door/fender/bumper × changed·painted·local).
 const PANEL_STATES = [
     { v: 'original', tr: 'Orijinal', en: 'Original' },
-    { v: 'local', tr: 'Lokal boya', en: 'Local paint' },
+    { v: 'local', tr: 'Lokal boyalı', en: 'Local paint' },
     { v: 'painted', tr: 'Boyalı', en: 'Painted' },
-    { v: 'changed', tr: 'Değişmiş', en: 'Changed' },
+    { v: 'changed', tr: 'Değişen', en: 'Changed' },
 ];
 // The 13 physical panels a Turkish listing reports. The user marks each one; the model's
 // inputs are DERIVED from them exactly the way training did it (single panels → state,
@@ -267,7 +267,7 @@ export default function FinalPredict() {
                                 <span className="mt-1 font-mono text-[11px] text-[#5f5f5a]">{L(ex.subtitle.tr, ex.subtitle.en)}</span>
                                 <span className="mb-3 mt-2 line-clamp-2 text-[12px] leading-[1.45] text-[#86857e]">{L(ex.why.tr, ex.why.en)}</span>
                                 <span className="mt-auto flex items-center justify-between gap-2 border-t border-[#ece9e3] pt-2.5 font-mono text-[11px]">
-                                    <span className="text-[#86857e]">{L('ilan fiyatı', 'listing')}</span>
+                                    <span className="text-[#86857e]">{L('ilan fiyatı', 'listing price')}</span>
                                     <span className="flex items-center gap-1.5 font-semibold tabular-nums text-[#1a1a1a]">
                                         {on && loading && <LoaderCircle size={12} className="animate-spin text-[#047857]" />}
                                         {ex.reference.listing_price.toLocaleString(loc)}
@@ -349,7 +349,7 @@ export default function FinalPredict() {
                                         <Panel k="fender_rr" panels={panels} onCycle={cyclePanel} L={L} />
                                         <Panel k="bumper_rear" className="col-span-3" panels={panels} onCycle={cyclePanel} L={L} />
                                     </div>
-                                    <p className="mt-2 text-center text-[11px] text-[#9a9a92]">{L('Panele dokun → durum değişir', 'Tap a panel to cycle its state')}</p>
+                                    <p className="mt-2 text-center text-[11px] text-[#9a9a92]">{L('Durumunu değiştirmek için panele dokun', 'Tap a panel to cycle its state')}</p>
                                 </div>
 
                                 <div className="flex-1">
@@ -418,8 +418,8 @@ export default function FinalPredict() {
                                                 return (
                                                     <div className="font-mono text-[11px] text-[#5f5f5a] mt-0.5">
                                                         {L(
-                                                            `−%${lo} / +%${hi} · %${r.coverage_percent} ${adaptive ? 'araca özel ölçek aralığı' : 'conformal aralık'}`,
-                                                            `−${lo}% / +${hi}% · ${r.coverage_percent}% ${adaptive ? 'adaptive scale interval' : 'conformal interval'}`,
+                                                            `−%${lo} / +%${hi} · %${r.coverage_percent} ${adaptive ? 'araca özel ölçek aralığı' : 'sabit pay aralığı'}`,
+                                                            `−${lo}% / +${hi}% · ${r.coverage_percent}% ${adaptive ? 'vehicle-adaptive scale interval' : 'fixed-margin interval'}`,
                                                         )}
                                                     </div>
                                                 );
@@ -428,8 +428,8 @@ export default function FinalPredict() {
                                                 <div className="mt-2 border-t border-[#d8ebe1] pt-2 font-mono text-[11px] text-[#065f46]">
                                                     <div>
                                                         {L(
-                                                            `İsabet güveni: 10’da ${result.confidence.shown} (±%${result.confidence.within_percent} içinde %${result.confidence.probability_percent.toFixed(0)} olasılık)`,
-                                                            `Hit confidence: ${result.confidence.shown} out of 10 (${result.confidence.probability_percent.toFixed(0)}% within ±${result.confidence.within_percent}%)`,
+                                                            `İsabet: 10’da ${result.confidence.shown} (fiyatın ±%${result.confidence.within_percent} içinde kalma olasılığı %${result.confidence.probability_percent.toFixed(0)})`,
+                                                            `Hit: ${result.confidence.shown} out of 10 (${result.confidence.probability_percent.toFixed(0)}% chance the price lands within ±${result.confidence.within_percent}%)`,
                                                         )}
                                                     </div>
                                                     {result.confidence.comparables != null && (
@@ -462,7 +462,7 @@ export default function FinalPredict() {
                                                     </span>
                                                 </div>
                                                 <p className="mt-2 text-[11px] leading-snug text-[#86857e]">
-                                                    {L(`${activeEx.title} — veri setindeki gerçek bir ilan.`, `${activeEx.title} — a real listing from the data set.`)}
+                                                    {L(`${activeEx.title}, veri setindeki gerçek bir ilan.`, `${activeEx.title} is a real listing from the data set.`)}
                                                 </p>
                                             </div>
                                         )}
@@ -492,7 +492,7 @@ function Panel({ k, panels, onCycle, L, className }: {
         <button
             type="button"
             onClick={() => onCycle(k)}
-            title={`${label} — ${stateLabel}`}
+            title={`${label}: ${stateLabel}`}
             aria-label={`${label}: ${stateLabel}`}
             className={cn(
                 'flex min-h-[42px] items-center justify-center rounded-[8px] border px-1 py-1.5 text-center text-[10px] font-medium leading-tight transition-colors',
