@@ -11,6 +11,7 @@ import { cn } from '@/lib/utils';
 import FinalShell from '../FinalShell';
 import * as LBL from '@/lib/labels';
 import { useLang } from '../i18n';
+import ShapBreakdown, { type ShapExplanation, type ShapValues } from './ShapBreakdown';
 // Five real listings picked for the demo (not heavy-damaged, common trims, the model within ±3% of
 // their price out of fold). `input` is the exact /api/predict body; `year` + `panels` are what this
 // form holds, and buildPayload() turns them back into that same body.
@@ -64,11 +65,12 @@ function resolveSegment(series: string, model: string): string | null {
 }
 // Panel damage vocabulary — mirrors the served bundle's cat_maps (roof/hood/trunk_state)
 // and the group count columns (door/fender/bumper × changed·painted·local).
+// `tally` is the wording after a count ("2 boyalı", "1 locally painted").
 const PANEL_STATES = [
-    { v: 'original', tr: 'Orijinal', en: 'Original' },
-    { v: 'local', tr: 'Lokal boyalı', en: 'Local paint' },
-    { v: 'painted', tr: 'Boyalı', en: 'Painted' },
-    { v: 'changed', tr: 'Değişen', en: 'Changed' },
+    { v: 'original', tr: 'Orijinal', en: 'Original', tally: { tr: 'orijinal', en: 'original' } },
+    { v: 'local', tr: 'Lokal boyalı', en: 'Local paint', tally: { tr: 'lokal boyalı', en: 'locally painted' } },
+    { v: 'painted', tr: 'Boyalı', en: 'Painted', tally: { tr: 'boyalı', en: 'painted' } },
+    { v: 'changed', tr: 'Değişen', en: 'Changed', tally: { tr: 'değişen', en: 'changed' } },
 ];
 // The 13 physical panels a Turkish listing reports. The user marks each one; the model's
 // inputs are DERIVED from them exactly the way training did it (single panels → state,
@@ -125,6 +127,10 @@ const buildPayload = (form: Form, panels: Record<string, PanelState>) => ({
     is_heavy_damaged: form.is_heavy_damaged,
 });
 
+// The car that was actually priced: the request body and the panels behind it, frozen when the
+// request goes out. The explanation describes this car, so later form edits must not relabel it.
+type Priced = { payload: ReturnType<typeof buildPayload>; panels: Record<string, PanelState> };
+
 export default function FinalPredict() {
     const { t, lang } = useLang();
     const L = (tr: string, en: string) => (lang === 'tr' ? tr : en);
@@ -139,7 +145,11 @@ export default function FinalPredict() {
         price_range?: { min: number; max: number; coverage_percent: number; lower_percent: number; upper_percent: number };
         confidence?: { within_percent: number; probability_percent: number; shown: number; comparables?: number; interval_kind?: 'scale' | 'single' };
         model?: string;
+        // Per-prediction TreeSHAP breakdown; absent on older backend deployments.
+        explanation?: ShapExplanation | null;
     } | null>(null);
+    // Set together with `result`, from the inputs that produced it.
+    const [priced, setPriced] = useState<Priced | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [seriesDict, setSeriesDict] = useState<{ b: number; name: string }[]>([]);
 
@@ -187,10 +197,12 @@ export default function FinalPredict() {
         const req = ++reqRef.current;
         setLoading(true); setResult(null);
         const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const payload = buildPayload(f, p);
+        const snapshot: Priced = { payload, panels: { ...p } };
         try {
-            const res = await carService.predictBest(buildPayload(f, p));
+            const res = await carService.predictBest(payload);
             if (req !== reqRef.current) return;
-            setResult(res);
+            setResult(res); setPriced(snapshot);
             // On a phone the result sits below the whole form; bring it up after an example tap.
             if (fromExample && window.matchMedia('(max-width: 1279px)').matches) {
                 requestAnimationFrame(() => resultRef.current?.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'start' }));
@@ -234,6 +246,28 @@ export default function FinalPredict() {
             <SelectContent>{options.map((o) => <SelectItem key={o} value={o}>{optLabel(o)}</SelectItem>)}</SelectContent>
         </Select>
     );
+    // The priced car in words, one entry per explanation group. Reads the snapshot, never the live form.
+    const describePriced = ({ payload: q, panels: p }: Priced): ShapValues => {
+        const num = (n: number) => n.toLocaleString(loc);
+        const marks = PANEL_STATES.filter((s) => s.v !== 'original')
+            .map((s) => ({ s, n: Object.values(p).filter((v) => v === s.v).length }))
+            .filter((x) => x.n > 0)
+            .map(({ s, n }) => `${num(n)} ${L(s.tally.tr, s.tally.en)}`);
+        const damage = [...(q.is_heavy_damaged ? [L('Ağır hasarlı', 'Heavy damage record')] : []), ...marks].join(', ');
+        return {
+            vehicle_age: L(`${num(q.vehicle_age)} yıl`, `${num(q.vehicle_age)} ${q.vehicle_age === 1 ? 'year' : 'years'}`),
+            gb_mileage: `${num(q.gb_mileage)} km`,
+            engine: `${num(q.power_hp_val)} hp, ${num(q.engine_cc_val)} cc`,
+            damage: damage || L('Hasarsız', 'No damage'),
+            model_series: q.model.trim() || LBL.seriesName(q.series, lang),
+            segment: q.segment,
+            kb_body_type: optLabel(q.kb_body_type),
+            kb_drivetrain: optLabel(q.kb_drivetrain),
+            kb_transmission: optLabel(q.kb_transmission),
+            kb_fuel: optLabel(q.kb_fuel),
+            brand: BRANDS.find((b) => b.v === q.brand)?.label ?? q.brand,
+        };
+    };
 
     return (
         <FinalShell active="predict" kicker={t('pr.kicker')} title={t('pr.title')}>
@@ -474,6 +508,9 @@ export default function FinalPredict() {
                                 )}
                             </div>
                         </div>
+                        {result?.explanation?.groups?.length && priced ? (
+                            <ShapBreakdown className="mt-4" explanation={result.explanation} price={result.price} values={describePriced(priced)} />
+                        ) : null}
                     </div>
                 </div>
             </div>
